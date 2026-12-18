@@ -22,6 +22,8 @@ The launcher remembers the validated location per Windows user in
 
 See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
 
+A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), why `apply` refuses on build mismatch, the slim build options, and troubleshooting.
+
 The manifest contains Fluxer-specific, hash-pinned optimizations. Vencord and
 OpenAsar patch Discord, while Fluxer has a different runtime, so their patches
 cannot be copied directly.

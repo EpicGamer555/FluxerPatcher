@@ -18,6 +18,8 @@ To use it
 4. Paste the folder that contains Fluxer.exe (or the full path to Fluxer.exe).
 5. Choose 1 to check (changes nothing), 2 to preview, 3 to apply (makes a
    backup automatically). Choose 4 to roll back the last apply.
+6. Optional: double-click README.bat for a full click-through tutorial
+   (it works without Fluxer installed).
 
 What you need on your side
 -------------------------
