@@ -1,0 +1,295 @@
+@echo off
+setlocal EnableExtensions
+cd /d "%~dp0"
+set "VERSION=0.2"
+title Fluxer Patch Bridge - Tutorial v%VERSION%
+color 0F
+cls
+
+echo ================================================================
+echo         FLUXER PATCH BRIDGE - READ ME AND TUTORIAL
+echo ================================================================
+echo.
+echo   Version: %VERSION%
+echo.
+echo This folder is a patch runner for your own Fluxer install.
+echo It is NOT a Fluxer fork and it does NOT bundle Fluxer.
+echo.
+echo What it does, safely:
+echo   1. Checks whether reviewed patches fit your Fluxer build.
+echo   2. Applies them with automatic per-patch backups.
+echo   3. Can roll the whole apply back.
+echo.
+echo Every patch is SHA-256 pinned. If a file it edits has changed,
+echo the bridge refuses it rather than guessing. Nothing is
+echo installed blindly.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                        WHAT IS IN HERE
+echo ================================================================
+echo.
+echo   README.bat              This tutorial. Double-click to run.
+echo   Run-Fluxer-Bridge.bat   The launcher. This is the one you use.
+echo   patches\manifest.json   16 reviewed patches with target files
+echo                           and version ranges.
+echo   fluxer_patch_bridge\    The Python engine that does the work.
+echo   README.md               Full written documentation.
+echo   START-HERE.txt          Quick reference in plain text.
+echo.
+echo Keep this folder intact. The launcher finds the engine and the
+echo manifest next to itself, so moving the whole folder is fine.
+echo Do not delete or rename the subfolders.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                       BEFORE YOU START
+echo ================================================================
+echo.
+echo 1. You need your own Fluxer installation. The manifest is built
+echo    for Fluxer 2026.1213.22759 and stays compatible through
+echo    2026.1214.0. Newer builds may refuse patches whose target
+echo    files changed - by design, never blindly.
+echo.
+echo 2. Close Fluxer first. Some patches edit files Fluxer keeps
+echo    locked, and the optional slim build replaces
+echo    resources\app.asar outright.
+echo.
+echo 3. The Fluxer folder must be writable. Backups are written
+echo    inside it, under .fluxer-patch-bridge\backups.
+echo.
+echo 4. Python 3 is required. The launcher offers to install Python
+echo    3.13 automatically with winget. If that does not happen,
+echo    install Python from https://www.python.org/downloads/ and
+echo    enable "Add python.exe to PATH" during setup.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                    STEP 1 - RUN THE LAUNCHER
+echo ================================================================
+echo.
+echo Double-click Run-Fluxer-Bridge.bat in this folder.
+echo.
+echo What happens next:
+echo   - The launcher looks for Python 3. If it is missing, it asks
+echo     whether to install it automatically with winget. Press Y
+echo     for yes or N to quit.
+echo   - You get a small menu with options 1 through 7 and Q.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                  STEP 2 - POINT IT AT FLUXER
+echo ================================================================
+echo.
+echo The launcher asks for the Fluxer folder. You can paste any of:
+echo.
+echo   - The folder that contains Fluxer.exe, for example
+echo     C:\Users\You\AppData\Local\fluxer_desktop\current
+echo   - The full path to Fluxer.exe itself. The launcher uses
+echo     its folder automatically.
+echo   - A parent folder like fluxer_desktop. It finds the current
+echo     installation folder for you.
+echo.
+echo A trailing backslash is fine.
+echo.
+echo After a valid path is saved, the launcher remembers it per
+echo Windows user in:
+echo     %%LOCALAPPDATA%%\FluxerPatchBridge\config.txt
+echo It validates the saved path every time and offers to replace it.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                     STEP 3 - KNOW THE MENU
+echo ================================================================
+echo.
+echo   1 - Check only. READ-ONLY. Changes nothing.
+echo   2 - Dry run. Shows what would change. Still no changes.
+echo   3 - Apply the patches. Creates backups, then edits files.
+echo   4 - Roll back the last apply. Restores the backups.
+echo   5 - Slim build preview (OpenAsar-style). No changes.
+echo   6 - Slim build install. Replaces app.asar. Close Fluxer first!
+echo   7 - Restore the original app.asar from the slim backup.
+echo   Q - Quit. No changes.
+echo.
+echo Rule of thumb: 1, read the output, 2, read it again, then 3.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                  STEP 4 - THE SAFE ORDER
+echo ================================================================
+echo.
+echo Choose 1 (check). Every patch gets a line like:
+echo.
+echo   OK   patch-name: already applied
+echo   OK   patch-name: launcher created and verified
+echo   FAIL patch-name: target does not exist
+echo.
+echo Reading it:
+echo   OK means the patch is present or its target still matches.
+echo   FAIL means the file a patch edits has changed since the patch
+echo   was written. The bridge will NOT apply that patch.
+echo.
+echo IMPORTANT: apply refuses the whole manifest if even one patch
+echo FAILs. Nothing is applied - this keeps the result all-or-nothing
+echo and rollback clean. So:
+echo.
+echo   - All OK: choose 2 to preview, then 3 to apply.
+echo   - Any FAIL: do not choose 3. Read the FAIL lines. The usual
+echo     cause is a Fluxer build newer than the manifest pin
+echo     (2026.1213.22759 through 2026.1214.0). App-level patches
+echo     often still pass; renderer patches fail when the build's
+echo     JS assets were replaced. A manifest updated for your build
+echo     is the real fix.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                    STEP 5 - AFTER APPLY
+echo ================================================================
+echo.
+echo Apply writes a timestamped backup per patch and records the
+echo transaction in .fluxer-patch-bridge\state.json inside your
+echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.2 highlight - receive noise suppression is now configurable
+echo inside Fluxer:
+echo.
+echo   Open Fluxer, go to Settings, Voice and Video, Voice channels.
+echo   There is a Noise suppression switch there. It defaults to ON,
+echo   is saved in Fluxer's own settings so it survives restarts,
+echo   and the in-call voice pill follows it and drives the
+echo   receive-side noise suppression.
+echo.
+echo If that switch is missing after applying, the patches that add
+echo it are not active - run 1 (check) and look at
+echo voice-incoming-noise-suppression-ui and its follow-up patches.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                 THE OPTIONAL SLIM BUILD
+echo ================================================================
+echo.
+echo This is separate from the patches above. It rebuilds
+echo resources\app.asar: unused npm packages are removed (for this
+echo build the archive shrinks from about 15.2 MB to 3.3 MB) and two
+echo heavy npm modules are replaced with small hand-written shims.
+echo.
+echo Before installing, the build scans the app for tracking and
+echo crash-reporting code. If any is found, the install is refused.
+echo.
+echo How to use it:
+echo   1. Close Fluxer completely.
+echo   2. Choose 5 to preview the result. No changes.
+echo   3. Choose 6 to install. The original app.asar is backed up
+echo      first, under .fluxer-patch-bridge\backups\openasar-time.
+echo   4. If something is wrong, choose 7 to restore the original.
+echo      It refuses if the archive changed since the install.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                    ROLL BACK AND SAFETY
+echo ================================================================
+echo.
+echo Roll back the last apply with 4. It restores the files from that
+echo transaction's backups - original bytes, one slot per patch.
+echo.
+echo The slim build has its own undo: 7 restores the original
+echo app.asar. It does not touch the patch backups.
+echo.
+echo Safety rules:
+echo   - Keep the backups until you are sure everything works.
+echo   - Never edit files under .fluxer-patch-bridge by hand.
+echo   - The bridge is strict on purpose: hash mismatch or a FAIL
+echo     patch means refuse, not force.
+echo   - Only point it at Fluxer installs you own or control.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo                       TROUBLESHOOTING
+echo ================================================================
+echo.
+echo "Folder not found" - you pasted the wrong path. Try pasting
+echo   Fluxer.exe itself, or the fluxer_desktop parent folder.
+echo.
+echo "Python could not be installed" - install Python 3 manually
+echo   from python.org and enable Add python.exe to PATH, then run
+echo   the launcher again.
+echo.
+echo FAIL target does not exist - your Fluxer build differs from the
+echo   manifest pin. See STEP 4. The bridge refuses to apply rather
+echo   than patch blind.
+echo.
+echo Nothing happened after apply - Fluxer was probably still running.
+echo   Fully exit Fluxer (tray icon as well) and restart it.
+echo.
+echo Press any key to continue...
+pause >nul
+
+cls
+echo ================================================================
+echo           QUICK REFERENCE AND TERMINAL COMMANDS
+echo ================================================================
+echo.
+echo Menu actions as one-liners (path in quotes):
+echo.
+echo   Run-Fluxer-Bridge.bat check "C:\Path\To\Fluxer"
+echo   Run-Fluxer-Bridge.bat dry-run "C:\Path\To\Fluxer"
+echo   Run-Fluxer-Bridge.bat apply "C:\Path\To\Fluxer"
+echo   Run-Fluxer-Bridge.bat rollback "C:\Path\To\Fluxer"
+echo.
+echo Full docs: README.md and START-HERE.txt in this folder.
+echo.
+echo Developers: run the test suite with
+echo   python -m unittest discover -s tests -v
+echo.
+echo ================================================================
+echo        YOU ARE READY. START WITH CHECK (OPTION 1).
+echo ================================================================
+echo.
+set /p GO=Run a safe check now? It changes nothing. [Y/N]: 
+if /i not "%GO%"=="Y" goto :done
+
+set /p ROOT=Paste the full path to your Fluxer folder or Fluxer.exe: 
+if not defined ROOT goto :done
+call "%~dp0Run-Fluxer-Bridge.bat" check "%ROOT%"
+echo.
+echo That was the safe check. Next: choose 2 (dry run), then 3 (apply)
+echo only if every line was OK.
+echo.
+
+:done
+echo.
+echo Thanks for reading. Re-run this tutorial any time by
+echo double-clicking README.bat.
+echo.
+pause >nul
+exit /b 0
