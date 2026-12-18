@@ -1,0 +1,135 @@
+# Fluxer Patch Bridge
+
+`fluxer-patch-bridge` is a small, safety-first patch runner for integrating
+Fluxer optimizations with patch sets inspired by OpenAsar and Vencord.
+
+Fluxer and Discord do not share a stable runtime ABI, so Vencord/OpenAsar
+patches must not be applied blindly. The bridge requires every patch to declare
+its target, compatibility range, source hash, and a reversible unified diff.
+
+## Easiest way on Windows
+
+1. Double-click [Run-Fluxer-Bridge.bat](Run-Fluxer-Bridge.bat). If Python is
+   missing, it offers to install Python 3.13 through Windows `winget` and add
+   it to your user PATH.
+2. Paste your Fluxer installation folder, or paste the full path to
+   `Fluxer.exe` and the script will find its folder.
+3. Choose `1` to check, `2` to preview, or `3` to apply.
+4. Choose `4` to undo the last apply.
+
+The launcher remembers the validated location per Windows user in
+`%LOCALAPPDATA%\FluxerPatchBridge\config.txt` and lets you replace it later.
+
+See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
+
+The manifest contains Fluxer-specific, hash-pinned optimizations. Vencord and
+OpenAsar patch Discord, while Fluxer has a different runtime, so their patches
+cannot be copied directly.
+
+## Command-line usage
+
+```text
+python -m fluxer_patch_bridge.cli check --root ./path/to/fluxer --manifest patches/manifest.json
+python -m fluxer_patch_bridge.cli apply --root ./path/to/fluxer --manifest patches/manifest.json --dry-run
+python -m fluxer_patch_bridge.cli apply --root ./path/to/fluxer --manifest patches/manifest.json
+python -m fluxer_patch_bridge.cli rollback --root ./path/to/fluxer
+python -m fluxer_patch_bridge.cli openasar --root ./path/to/fluxer --dry-run
+python -m fluxer_patch_bridge.cli openasar --root ./path/to/fluxer
+python -m fluxer_patch_bridge.cli openasar --root ./path/to/fluxer --restore
+```
+
+`check` reports compatibility without changing files. `apply` refuses a patch
+when its expected SHA-256 does not match, writes a timestamped backup, and
+records the transaction in `.fluxer-patch-bridge/state.json`. `rollback`
+restores the most recent transaction.
+
+The included manifest contains Fluxer specific, version pinned optimizations:
+it lowers the priority of five font preload hints in the unpacked renderer so
+the initial JavaScript boot can start first, and creates a
+`Fluxer-NoDiskCache.bat` launcher. That launcher passes Chromium's
+`--disable-http-cache`, `--disk-cache-size=1`, `--media-cache-size=1`, and
+`--disable-gpu-program-cache` switches. These switches limit Chromium caches;
+they do not disable Windows pagefile swapping or Fluxer's account and update
+storage. The changes are reversible and only match Fluxer `2026.1213.22759`.
+
+## OpenAsar-style slim build (`openasar`)
+
+OpenAsar's idea applied to Fluxer's own `resources/app.asar` without any npm
+tooling: a pure-Python asar reader/writer (`fluxer_patch_bridge/asar.py`) rebuilds
+the archive from scratch and re-hashes every packed file.
+
+What `openasar` does to Fluxer `2026.1213.22759` (pinned in
+`openasar/source-lock.json` by archive SHA-256; any other archive is refused):
+
+- **Stripped NPM dependencies.** Only packages that Fluxer's shipped
+  `dist/main`, `dist/preload` and `dist/engine` code actually loads are kept
+  (static imports, `require`, and the `createRequire(import.meta.url)` native
+  loaders, including indirect `const name = "@fluxer/x"; load(name)` calls).
+  Everything else the bundler left behind is deleted: `zod` (5.8 MB),
+  `undici` (2.1 MB), `@bufbuild/protobuf` (1.1 MB), `validator`, franc-min,
+  `@simplewebauthn/server`, `nanoid`, `tslib`, `emscripten-wasm-loader`,
+  unused `@fluxer/*` type packages and `@fluxer/voice_engine_v2` fixtures.
+- **Hand-written vanilla replacements** live in `openasar/shims/` and are
+  packed in place of the npm originals:
+  - `electron-log` (72 KB, imported 24 times) -> ~4.6 KB logger keeping the
+    same API fluxer uses (`debug/info/warn/error`, `transports.file.level`,
+    `.sync`, `.resolvePathFn`, `.getFile()`, `transports.console.level`).
+    The remote/IPC transports are inert (they always were unused).
+  - `hunspell-asm` (790 KB asm.js) -> ~1 KB stub. Fluxer only reaches for it
+    when spellcheck is forced away from Electron's native engine (Linux
+    fallback path); the stub rejects cleanly into Fluxer's existing catch.
+- **Tracking / crash reporting audit.** Before installing, the build scans
+  every main/preload/renderer text asset for Sentry (`@sentry`, `Sentry.init`,
+  `sentry.io`, `__SENTRY__`), `crashReporter`/`submitURL`/`uploadToServer`,
+  PostHog, Bugsnag, Mixpanel, Segment, GA and Datadog RUM. If any signature is
+  found, installation is refused. For this Fluxer build the audit finds none:
+  the wrapper ships no Sentry/Electron crash reporter (only its own
+  `account-store-telemetry-v1.json` local counters, which are not third-party
+  telemetry), so there is nothing to delete inside the asar for that bullet.
+
+Result for `2026.1213.22759`: `app.asar` shrinks from 15,159,590 bytes to
+3,340,564 bytes (22.0%; packed `node_modules` 10.8 MB -> 0.25 MB, 2.3% of
+original). The remaining size is Fluxer's own bundled `dist` JavaScript and
+splash fonts, which cannot be replaced by 36-50 KB vanilla code without
+rewriting Fluxer itself.
+
+Install replaces `app.asar` atomically after copying the original to
+`.fluxer-patch-bridge/backups/openasar-<timestamp>/app.asar`; `--restore`
+puts the original back (it refuses if the archive changed since). Close
+Fluxer before installing, and run `_verify/slim_verify.py <current_dir>` to
+check integrity, reachability of every runtime specifier, and orphaned
+unpacked native addons.
+
+## Patch manifest
+
+```json
+{
+  "schema": 1,
+  "target": { "name": "fluxer", "version": "2026.1217" },
+  "patches": [
+    {
+      "id": "runtime-cache",
+      "source": "openasar-adapter",
+      "description": "Example Fluxer-specific adaptation",
+      "enabled": true,
+      "kind": "replace",
+      "target": "src/runtime.js",
+      "sha256": "...",
+      "old": "old text",
+      "new": "optimized text",
+      "compatible": { "min": "2026.1201", "max": "2027.0" }
+    }
+  ]
+}
+```
+
+The `source` field is provenance only; it does not imply that a Discord patch
+is compatible with Fluxer. Keep third-party patch files reviewed and pinned.
+Use `kind: "diff"` with a `diff` file for unified diffs, or `kind: "replace"`
+with exact `old` and `new` text for small changes in unpacked assets.
+
+## Development
+
+```text
+python -m unittest discover -s tests -v
+```

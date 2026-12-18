@@ -1,0 +1,35 @@
+FLUXER PATCH BRIDGE - SHARE PACKAGE
+==================================
+
+What this is: a launcher + Python patch engine + patch manifest for Fluxer.
+What this is NOT: it does not contain Fluxer. It cannot patch anything until
+you point it at a Fluxer installation.
+
+To use it
+---------
+1. Install Python 3.10+ (the launcher offers to install 3.13 with winget).
+2. Keep the folder structure exactly as downloaded. These must stay siblings
+   in one folder:
+       Run-Fluxer-Bridge.bat
+       fluxer_patch_bridge\
+       patches\manifest.json
+       openasar\shims\ and openasar\source-lock.json
+3. Double-click Run-Fluxer-Bridge.bat.
+4. Paste the folder that contains Fluxer.exe (or the full path to Fluxer.exe).
+5. Choose 1 to check (changes nothing), 2 to preview, 3 to apply (makes a
+   backup automatically). Choose 4 to roll back the last apply.
+
+What you need on your side
+-------------------------
+- Your own Fluxer build 2026.1213.22759, compatible through 2026.1214.0.
+  Every file change is SHA-256 pinned and the manifest is version-pinned, so
+  a different build is refused by design rather than patched blindly.
+- Write access to that Fluxer folder (the bridge writes a backup there).
+
+Notes
+-----
+- Nothing Fluxer-related is bundled: no Fluxer.exe, no app.asar, no 476 MB.
+- The bridge generates Fluxer-NoDiskCache.bat inside your Fluxer folder when
+  you apply, so do not copy that file with this package.
+- Choose 5/6/7 in the menu for the optional OpenAsar-style slim app.asar.
+  That also needs your Fluxer folder and writes its own backup there.
