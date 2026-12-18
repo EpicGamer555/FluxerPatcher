@@ -1,0 +1,489 @@
+import hashlib
+import json
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+from fluxer_patch_bridge.engine import apply, check, rollback
+
+
+def _git_runnable() -> bool:
+    try:
+        return subprocess.run(["git", "--version"], capture_output=True).returncode == 0
+    except OSError:
+        return False
+
+
+class EngineTests(unittest.TestCase):
+    def test_empty_manifest_is_safe(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"schema": 1, "target": {"name": "fluxer"}, "patches": []}))
+            self.assertEqual(apply(root, manifest, dry_run=True), ["DRY RUN: no files changed"])
+
+    @unittest.skipUnless(_git_runnable(), "git cannot be spawned from this interpreter (sandboxed PATH)")
+    def test_apply_and_rollback(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            target = root / "client.js"
+            target.write_bytes(b"old\n")
+            diff = root / "change.diff"
+            diff.write_bytes(b"diff --git a/client.js b/client.js\n--- a/client.js\n+++ b/client.js\n@@ -1 +1 @@\n-old\n+new\n")
+            manifest = root / "manifest.json"
+            manifest.write_text(json.dumps({"schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                "id": "test", "source": "adapter", "target": "client.js",
+                "sha256": hashlib.sha256(b"old\n").hexdigest(), "diff": "change.diff"
+            }]}))
+            self.assertTrue(check(root, manifest)[0].startswith("OK"))
+            apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"new\n")
+            rollback(root)
+            self.assertEqual(target.read_bytes(), b"old\n")
+
+
+class NewEngineFeatureTests(unittest.TestCase):
+    def test_multiple_replacements_and_post_hash(self):
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "a.js"
+            target.write_bytes(b"alpha=1\nbeta=2\n")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                    "id": "multi", "source": "test", "target": "a.js",
+                    "sha256": engine.sha256(target), "kind": "replace",
+                    "replacements": [
+                        {"old": "alpha=1", "new": "alpha=10", "old_count": 1},
+                        {"old": "beta=2", "new": "beta=20", "old_count": 1},
+                    ],
+                    "post_sha256": hashlib.sha256(b"alpha=10\nbeta=20\n").hexdigest(),
+                }],
+            }), encoding="utf-8")
+            engine.apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"alpha=10\nbeta=20\n")
+            self.assertTrue(check(root, manifest)[0].endswith("already applied"))
+            engine.rollback(root)
+            self.assertEqual(target.read_bytes(), b"alpha=1\nbeta=2\n")
+
+    def test_asar_replace_roundtrip(self):
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge import engine
+        from fluxer_patch_bridge.asar import Archive, build_archive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "resources").mkdir()
+            archive_path = root / "resources" / "app.asar"
+            original = build_archive({"dist/main/x.js": b"fce=[1,2];\n", "dist/main/y.js": b"keep\n"}, {})
+            archive_path.write_bytes(original)
+            patched = build_archive({"dist/main/x.js": b"fce=[1];\n", "dist/main/y.js": b"keep\n"}, {})
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                    "id": "asar", "source": "test", "target": "resources/app.asar",
+                    "sha256": hashlib.sha256(original).hexdigest(), "kind": "asar-replace",
+                    "inner": "dist/main/x.js",
+                    "replacements": [{"old": "fce=[1,2];", "new": "fce=[1];", "old_count": 1}],
+                    "post_sha256": hashlib.sha256(patched).hexdigest(),
+                }],
+            }), encoding="utf-8")
+            engine.apply(root, manifest)
+            self.assertEqual(archive_path.read_bytes(), patched)
+            arc = Archive.read(archive_path)
+            self.assertEqual(arc.verify_integrity(), [])
+            self.assertIn(b"fce=[1];", arc.data_for(dict(arc.iter_entries())["dist/main/x.js"]))
+            engine.rollback(root)
+            self.assertEqual(archive_path.read_bytes(), original)
+
+    def test_launcher_env_lines(self):
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            exe = root / "Fluxer.exe"
+            exe.write_bytes(b"exe")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                    "id": "launcher", "source": "test", "target": "Fluxer.exe",
+                    "sha256": engine.sha256(exe), "kind": "launcher",
+                    "output": "Launch.bat", "arguments": ["--flag"],
+                    "env": {"FLUXER_STREAMING_GPU_SCHEDULING_PRIORITY": "off"},
+                }],
+            }), encoding="utf-8")
+            engine.apply(root, manifest)
+            text = (root / "Launch.bat").read_text(encoding="utf-8")
+            self.assertIn('set "FLUXER_STREAMING_GPU_SCHEDULING_PRIORITY=off"', text)
+            self.assertIn('start "" "%~dp0Fluxer.exe" --flag', text)
+            engine.rollback(root)
+            self.assertFalse((root / "Launch.bat").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class ModuleTargetResolutionTests(unittest.TestCase):
+    def test_resolves_staged_module_when_no_committed_renderer_exists(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "modules"
+            root = Path(tmp) / "app"
+            root.mkdir()
+            staged_hash = "renderer-staged-hash"
+            target = base / "store" / "fluxer_renderer" / staged_hash / "index.html"
+            target.parent.mkdir(parents=True)
+            target.write_text("renderer", encoding="utf-8")
+            (base / "state.json").write_text(json.dumps({
+                "committed": {}, "staged": {"modules": {"fluxer_renderer": staged_hash}}
+            }), encoding="utf-8")
+
+            resolved, module = resolve_target(
+                root, "@module:fluxer_renderer/index.html", modules_root=base
+            )
+            self.assertEqual(resolved, target.resolve())
+            self.assertEqual(module["dir"], str(target.parent.resolve()))
+            self.assertEqual(module["rel"], "index.html")
+
+    def test_prefers_committed_module_over_staged_module(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "modules"
+            root = Path(tmp) / "app"
+            root.mkdir()
+            state = {
+                "committed": {"fluxer_renderer": "renderer-committed"},
+                "staged": {"modules": {"fluxer_renderer": "renderer-staged"}},
+            }
+            (base / "state.json").parent.mkdir(parents=True)
+            (base / "state.json").write_text(json.dumps(state), encoding="utf-8")
+
+            resolved, _ = resolve_target(
+                root, "@module:fluxer_renderer/index.html", modules_root=base
+            )
+            self.assertEqual(
+                resolved,
+                (base / "store" / "fluxer_renderer" / "renderer-committed" / "index.html").resolve(),
+            )
+
+    def test_missing_committed_and_staged_module_is_actionable(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp) / "modules"
+            root = Path(tmp) / "app"
+            root.mkdir()
+            base.mkdir()
+            (base / "state.json").write_text(json.dumps({"committed": {}, "staged": {"modules": {}}}), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "neither committed nor staged"):
+                resolve_target(root, "@module:fluxer_renderer/index.html", modules_root=base)
+
+
+class ReplaceByteExactTests(unittest.TestCase):
+    def test_replace_keeps_lf_bytes_and_enforces_old_count(self):
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "a.js"
+            target.write_bytes(b"x=50\nline2\n")
+            manifest = root / "m.json"
+            manifest.write_text(
+                '{"schema":1,"target":{"name":"fluxer","version":"2026.1213.22759"},"patches":[{'
+                '"id":"t","source":"test","target":"a.js","sha256":"%s","kind":"replace",'
+                '"old":"x=50","new":"x=100","old_count":1}]}' % engine.sha256(target),
+                encoding="utf-8",
+            )
+            engine.apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"x=100\nline2\n")
+            engine.rollback(root)
+            self.assertEqual(target.read_bytes(), b"x=50\nline2\n")
+
+
+class ManifestChainTests(unittest.TestCase):
+    """Several patches rewrite the same file; each must accept the final state.
+
+    ``check`` treats a file as "already applied" only when its hash is one of
+    the patch's post hashes. When patch A and patch B both rewrite one file,
+    B's post hash is the file's real state afterwards, so A must list it too or
+    every later ``apply`` aborts with a hash mismatch.
+    """
+
+    def test_chained_patches_accept_the_terminal_post_state(self):
+        from fluxer_patch_bridge.engine import _post_hashes, load_manifest
+
+        manifest = Path(__file__).resolve().parents[1] / "patches" / "manifest.json"
+        _data, patches = load_manifest(manifest)
+        groups: dict[str, list] = {}
+        for patch in patches:
+            if patch.enabled and patch.post_sha256:
+                groups.setdefault(str(patch.target), []).append(patch)
+        for target, group in groups.items():
+            posts = {patch.post_sha256 for patch in group}
+            pre_states = {
+                state
+                for patch in group
+                for state in [patch.sha256, *(patch.sha256_alt or [])]
+            }
+            terminal = posts - pre_states
+            if len(terminal) != 1:
+                continue
+            final = terminal.pop()
+            for patch in group:
+                with self.subTest(target=target, patch=patch.id):
+                    self.assertIn(final, _post_hashes(patch))
+
+
+class ModuleManifestSyncTests(unittest.TestCase):
+    def test_resync_updates_declared_bytes_and_sha(self):
+        from fluxer_patch_bridge.engine import _resync_module_manifest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "index.html").write_text("patched content", encoding="utf-8")
+            (d / "module.json").write_text(json.dumps({
+                "module": "fluxer_renderer",
+                "files": [{"path": "index.html", "sha256": "old", "bytes": 3}],
+            }), encoding="utf-8")
+            _resync_module_manifest(d, ["index.html"])
+            entry = json.loads((d / "module.json").read_text(encoding="utf-8"))["files"][0]
+            self.assertEqual(entry["bytes"], len("patched content"))
+            self.assertEqual(entry["sha256"], hashlib.sha256(b"patched content").hexdigest())
+
+    def test_resync_requires_declared_entry(self):
+        from fluxer_patch_bridge.engine import _resync_module_manifest
+
+        with tempfile.TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "index.html").write_text("x", encoding="utf-8")
+            (d / "module.json").write_text(json.dumps({"files": []}), encoding="utf-8")
+            with self.assertRaisesRegex(RuntimeError, "does not declare"):
+                _resync_module_manifest(d, ["index.html"])
+
+    def test_apply_resyncs_manifest_and_rollback_restores_it(self):
+        import os
+        from fluxer_patch_bridge import engine
+
+        def _node_runnable() -> bool:
+            try:
+                return subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+            except OSError:
+                return False
+
+        if not _node_runnable():
+            self.skipTest("node not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "app"
+            base = Path(tmp) / "modules"
+            mdir = base / "store" / "fluxer_renderer" / "sha1"
+            mdir.mkdir(parents=True)
+            root.mkdir()
+            (root / "index.html").write_text("head", encoding="utf-8")  # unused fallback
+            target = mdir / "index.html"
+            target.write_text("head", encoding="utf-8")
+            original_doc = {"module": "fluxer_renderer", "files": [
+                {"path": "index.html", "sha256": hashlib.sha256(b"head").hexdigest(), "bytes": 4}]}
+            (mdir / "module.json").write_text(json.dumps(original_doc), encoding="utf-8")
+            (mdir / ".installed-files.json").write_text(json.dumps({"files": {}}), encoding="utf-8")
+            (base / "state.json").write_text(json.dumps(
+                {"committed": {}, "staged": {"modules": {"fluxer_renderer": "sha1"}}}), encoding="utf-8")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({"schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                "id": "inject", "source": "test", "kind": "replace",
+                "target": "@module:fluxer_renderer/index.html",
+                "sha256": hashlib.sha256(b"head").hexdigest(),
+                "replacements": [{"old": "head", "new": "HEAD PATCHED", "old_count": 1}],
+                "post_sha256": hashlib.sha256(b"HEAD PATCHED").hexdigest(),
+            }]}), encoding="utf-8")
+            orig_modules_root = engine._modules_root
+            engine._modules_root = lambda: base
+            try:
+                engine.apply(root, manifest)
+                self.assertEqual(target.read_text(encoding="utf-8"), "HEAD PATCHED")
+                doc = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+                entry = doc["files"][0]
+                self.assertEqual(entry["bytes"], target.stat().st_size)
+                self.assertEqual(entry["sha256"], hashlib.sha256(b"HEAD PATCHED").hexdigest())
+                rollback_state = json.loads((root / engine.STATE_DIR / engine.STATE_FILE).read_text(encoding="utf-8"))
+                self.assertTrue(rollback_state["transactions"][0]["module_manifest_backup"])
+                engine.rollback(root)
+                self.assertEqual(target.read_bytes(), b"head")
+                restored = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+                self.assertEqual(restored["files"][0]["sha256"], hashlib.sha256(b"head").hexdigest())
+            finally:
+                engine._modules_root = orig_modules_root
+
+
+class ChainedPatchQueueTests(unittest.TestCase):
+    """Patches chained on one file must queue instead of failing check.
+
+    When patch A rewrites a file and patch B rewrites A's result, B cannot
+    match its own pre hash while the file still sits at A's pre state. check
+    must report B as queued (it applies as soon as A does) instead of a hard
+    hash mismatch, and one apply must run the whole chain so rollback can undo
+    it as a unit.
+    """
+
+    def _chain_fixture(self, root):
+        target = root / "a.js"
+        target.write_bytes(b"v0\n")
+        h = lambda s: hashlib.sha256(s.encode()).hexdigest()
+        manifest = root / "m.json"
+        patches = []
+        prev = "v0\n"
+        for i, (old, new) in enumerate([("v0", "v1"), ("v1", "v2"), ("v2", "v3")]):
+            nxt = prev.replace(old, new)
+            patches.append({
+                "id": chr(65 + i), "source": "test", "target": "a.js",
+                "sha256": h(prev), "kind": "replace",
+                "replacements": [{"old": old, "new": new, "old_count": 1}],
+                "post_sha256": h(nxt),
+            })
+            prev = nxt
+        manifest.write_text(json.dumps(
+            {"schema": 1, "target": {"name": "fluxer"}, "patches": patches}), encoding="utf-8")
+        return target, manifest
+
+    def test_check_queues_chain_and_lifecycle_is_stable(self):
+        from fluxer_patch_bridge import engine
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target, manifest = self._chain_fixture(root)
+
+            msgs = engine.check(root, manifest)
+            self.assertFalse([m for m in msgs if m.startswith("FAIL")], msgs)
+            b_msg = next(m for m in msgs if m.startswith("OK   B:"))
+            c_msg = next(m for m in msgs if m.startswith("OK   C:"))
+            self.assertIn("queued (applies after A)", b_msg)
+            self.assertIn("queued (applies after A, B)", c_msg)
+
+            engine.apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"v3\n")
+
+            # Re-applying is a no-op and must not clobber the rollback point.
+            out = engine.apply(root, manifest)
+            self.assertTrue(out[-1].startswith("APPLIED 0 patch(es)"), out[-1])
+            self.assertEqual(target.read_bytes(), b"v3\n")
+
+            msgs = engine.check(root, manifest)
+            self.assertFalse([m for m in msgs if m.startswith("FAIL")], msgs)
+            self.assertTrue(all("applied" in m for m in msgs), msgs)
+
+            engine.rollback(root)
+            self.assertEqual(target.read_bytes(), b"v0\n")
+
+            engine.apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"v3\n")
+
+    def test_check_is_green_at_every_intermediate_state(self):
+        from fluxer_patch_bridge import engine
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target, manifest = self._chain_fixture(root)
+            for content in (b"v0\n", b"v1\n", b"v2\n", b"v3\n"):
+                target.write_bytes(content)
+                msgs = engine.check(root, manifest)
+                self.assertFalse([m for m in msgs if m.startswith("FAIL")], (content, msgs))
+
+    def test_chained_module_backups_do_not_overwrite_each_other(self):
+        """Each transaction needs its own backup slot.
+
+        When two patches rewrite the same module file in one apply, a shared
+        backup path lets the second patch's copy overwrite the first's, so
+        rollback restores an intermediate state instead of the original.
+        """
+        from fluxer_patch_bridge import engine
+
+        def _node_runnable() -> bool:
+            try:
+                return subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+            except OSError:
+                return False
+
+        if not _node_runnable():
+            self.skipTest("node not available")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "app"
+            base = Path(tmp) / "modules"
+            mdir = base / "store" / "fluxer_renderer" / "sha1"
+            mdir.mkdir(parents=True)
+            root.mkdir()
+            target = mdir / "index.html"
+            target.write_text("v0", encoding="utf-8")
+            (mdir / "module.json").write_text(json.dumps({"module": "fluxer_renderer", "files": [
+                {"path": "index.html", "sha256": hashlib.sha256(b"v0").hexdigest(), "bytes": 2}]}),
+                encoding="utf-8")
+            (mdir / ".installed-files.json").write_text(json.dumps({"files": {}}), encoding="utf-8")
+            (base / "state.json").write_text(json.dumps(
+                {"committed": {}, "staged": {"modules": {"fluxer_renderer": "sha1"}}}), encoding="utf-8")
+            h = lambda s: hashlib.sha256(s.encode()).hexdigest()
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({"schema": 1, "target": {"name": "fluxer"}, "patches": [
+                {"id": "one", "source": "test", "kind": "replace",
+                 "target": "@module:fluxer_renderer/index.html", "sha256": h("v0"),
+                 "replacements": [{"old": "v0", "new": "v1", "old_count": 1}],
+                 "post_sha256": h("v1")},
+                {"id": "two", "source": "test", "kind": "replace",
+                 "target": "@module:fluxer_renderer/index.html", "sha256": h("v1"),
+                 "replacements": [{"old": "v1", "new": "v2", "old_count": 1}],
+                 "post_sha256": h("v2")},
+            ]}), encoding="utf-8")
+            orig_modules_root = engine._modules_root
+            engine._modules_root = lambda: base
+            try:
+                engine.apply(root, manifest)
+                self.assertEqual(target.read_text(encoding="utf-8"), "v2")
+                engine.rollback(root)
+                self.assertEqual(target.read_text(encoding="utf-8"), "v0")
+            finally:
+                engine._modules_root = orig_modules_root
+
+
+class RealManifestChainContinuityTests(unittest.TestCase):
+    """Every same-target patch group must form a continuous hash chain.
+
+    Each patch's pre hash must accept the state produced by the previous patch
+    on the same target (or be the group's initial state), and every hash-rewriting
+    patch must declare a post hash so the next link can follow.
+    """
+
+    def test_groups_form_continuous_chains(self):
+        from fluxer_patch_bridge.engine import _patch_pre_states, load_manifest
+
+        manifest = Path(__file__).resolve().parents[1] / "patches" / "manifest.json"
+        _data, patches = load_manifest(manifest)
+        groups: dict[str, list] = {}
+        for patch in patches:
+            if patch.enabled and patch.kind in ("replace", "asar-replace"):
+                groups.setdefault(str(patch.target), []).append(patch)
+        for target, group in groups.items():
+            state = None
+            for patch in group:
+                with self.subTest(target=target, patch=patch.id):
+                    if state is None:
+                        state = patch.sha256
+                    self.assertIn(state, _patch_pre_states(patch))
+                    self.assertIsNotNone(patch.post_sha256, "chain member lacks post_sha256")
+                    state = patch.post_sha256

@@ -1,0 +1,8 @@
+{
+  "name": "electron-log",
+  "version": "5.4.4",
+  "description": "Vanilla drop-in replacement for the electron-log subset Fluxer uses (no npm packages)",
+  "main": "index.js",
+  "type": "module",
+  "license": "MIT"
+}

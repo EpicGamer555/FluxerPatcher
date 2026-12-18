@@ -1,0 +1,8 @@
+{
+  "name": "hunspell-asm",
+  "version": "4.0.2",
+  "description": "Vanilla stub replacing the 790 KB hunspell WASM bundle for the slim Fluxer build",
+  "main": "index.js",
+  "type": "module",
+  "license": "MIT"
+}

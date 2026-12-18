@@ -49,6 +49,97 @@ def _post_hashes(patch) -> set:
     return {h for h in [patch.post_sha256, *(patch.post_sha256_alt or [])] if h}
 
 
+def _patch_pre_states(patch) -> set:
+    return {patch.sha256, *(patch.sha256_alt or [])}
+
+
+def _queued_behind(chain: list, patch, state: str) -> list[str] | None:
+    """Earlier patches on the same target that turn ``state`` into this patch's
+    pre-state.
+
+    Chained patches rewrite one file in sequence (A's post hash is B's pre
+    hash, and so on). When the file sits at an earlier state, later patches
+    cannot match their own pre hash yet -- but they are not broken either:
+    they become applicable as soon as the earlier chain members apply. This
+    returns those earlier patch ids in application order, or None when no
+    sequence of earlier patches can make ``patch`` applicable.
+    """
+    ids: list[str] = []
+    for other in chain:
+        if other is patch:
+            break
+        if other.enabled and state in _patch_pre_states(other) and other.post_sha256:
+            state = other.post_sha256
+            ids.append(other.id)
+    return ids if state in _patch_pre_states(patch) else None
+
+
+def _patch_covered(group: list, patch, state: str) -> bool:
+    """True when ``state`` sits at or after this patch's post state.
+
+    A patch is covered when the file already is in one of the patch's post
+    hashes, or when the file moved past its post state because later patches
+    on the same target applied on top of it. A state equal to the patch's own
+    pre hash is never covered -- that patch still has to run.
+    """
+    if state in _post_hashes(patch):
+        return True
+    if state in _patch_pre_states(patch):
+        return False
+    ahead = False
+    for other in group:
+        if other is patch:
+            ahead = True
+            continue
+        if not ahead or not other.enabled:
+            continue
+        if state in _patch_pre_states(other) or state in _post_hashes(other):
+            return True
+    return False
+
+
+def _target_chains(root: Path, patches: list) -> dict[str, list]:
+    """Group enabled patches by resolved target path, in manifest order.
+
+    Manifest order is the application order; for a target rewritten by several
+    patches this list is the chain used for queued/coverage decisions.
+    """
+    chains: dict[str, list] = {}
+    for patch in patches:
+        if not patch.enabled:
+            continue
+        try:
+            target, _module = resolve_target(root, str(patch.target))
+        except (FileNotFoundError, ValueError):
+            continue
+        chains.setdefault(str(target), []).append(patch)
+    return chains
+
+
+def _structure_problem(patch) -> str | None:
+    """Patch validations that do not need the target's current content.
+
+    Queued patches cannot run the full replacement validation yet (their old
+    text only exists after earlier chain members apply), so ``check`` validates
+    structure only for them.
+    """
+    if patch.kind in ("replace", "asar-replace"):
+        if not patch.replacements:
+            return f"{patch.kind} patches require at least one replacement"
+        for change in patch.replacements:
+            old = change.get("old")
+            new = change.get("new")
+            if not isinstance(old, str) or not old or not isinstance(new, str):
+                return "replacement entries require non-empty old and new text"
+        if patch.kind == "asar-replace" and not patch.inner:
+            return "asar-replace patches require an inner archive path"
+    if patch.kind == "launcher" and (not patch.output or not patch.arguments):
+        return "launcher patches require output and arguments"
+    if patch.kind not in ("diff", "replace", "asar-replace", "launcher"):
+        return f"unsupported patch kind {patch.kind}"
+    return None
+
+
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
     with path.open("rb") as stream:
@@ -271,6 +362,13 @@ def check(root: Path, manifest: Path) -> list[str]:
     data, patches = load_manifest(manifest)
     version = str(data["target"].get("version", "0"))
     messages: list[str] = []
+    # Chained patches: several patches may rewrite the same file in sequence,
+    # each one's post hash becoming the next one's pre hash. Group every
+    # resolvable target by its patches in manifest order so a patch whose
+    # pre-state has not been reached yet can be reported as queued (it applies
+    # once its earlier chain members do), and a patch whose post state has
+    # already been passed by later chain members as covered.
+    chains = _target_chains(root, patches)
     for patch in patches:
         if not patch.enabled:
             messages.append(f"SKIP {patch.id}: disabled")
@@ -287,8 +385,28 @@ def check(root: Path, manifest: Path) -> list[str]:
         if actual in _post_hashes(patch):
             messages.append(f"OK   {patch.id}: already applied")
             continue
-        if actual not in {patch.sha256, *(patch.sha256_alt or [])}:
-            messages.append(f"FAIL {patch.id}: hash mismatch (expected {patch.sha256}, got {actual})")
+        if actual not in _patch_pre_states(patch):
+            behind = _queued_behind(chains.get(str(target), []), patch, actual)
+            if behind is None:
+                if _patch_covered(chains.get(str(target), []), patch, actual):
+                    messages.append(f"OK   {patch.id}: already applied (covered by chain)")
+                    continue
+                messages.append(f"FAIL {patch.id}: hash mismatch (expected {patch.sha256}, got {actual})")
+                continue
+            if patch.compatible:
+                low = patch.compatible.get("min")
+                high = patch.compatible.get("max")
+                if low and version < low or high and version >= high:
+                    messages.append(
+                        f"FAIL {patch.id}: Fluxer version {version} is outside compatibility range"
+                    )
+                    continue
+            problem = _structure_problem(patch)
+            if problem:
+                messages.append(f"FAIL {patch.id}: {problem}")
+                continue
+            suffix = f" (applies after {', '.join(behind)})" if behind else ""
+            messages.append(f"OK   {patch.id}: queued{suffix}")
             continue
         if patch.compatible:
             low = patch.compatible.get("min")
@@ -333,17 +451,21 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
     backup_dir = root / STATE_DIR / "backups" / stamp
     transactions = []
     touched_modules: dict[str, dict[str, Any]] = {}
+    chains = _target_chains(root, patches)
     try:
         for patch in selected:
             target, module = resolve_target(root, str(patch.target))
-            if sha256(target) in _post_hashes(patch):
+            # Skip patches already reflected in the file: either their own
+            # post hash matches, or later chain members moved the file past
+            # their post state.
+            if _patch_covered(chains.get(str(target), []), patch, sha256(target)):
                 continue
             if patch.kind == "launcher":
                 output = (root / str(patch.output)).resolve()
                 if root.resolve() not in output.parents:
                     raise RuntimeError(f"patch {patch.id} output escapes Fluxer root")
                 existed = output.exists()
-                backup = backup_dir / str(patch.output)
+                backup = backup_dir / str(patch.id) / str(patch.output)
                 if existed:
                     backup.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(output, backup)
@@ -355,7 +477,9 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
                 transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
                 continue
             if module is not None:
-                backup = backup_dir / "modules" / module["module"] / module["rel"]
+                # One backup slot per patch: chained patches on the same file
+                # must not overwrite each other's rollback backup.
+                backup = backup_dir / "modules" / module["module"] / str(patch.id) / module["rel"]
                 transaction = {
                     "id": patch.id, "target": str(patch.target),
                     "backup": str(backup.relative_to(root)), "created": False,
@@ -366,7 +490,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
                 entry = touched_modules.setdefault(module["module"], {"dir": module["dir"], "rels": []})
                 entry["rels"].append(module["rel"])
             else:
-                backup = backup_dir / patch.target
+                backup = backup_dir / str(patch.id) / patch.target
                 transaction = {"id": patch.id, "target": str(patch.target), "backup": str(backup.relative_to(root)), "created": False}
             backup.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, backup)
@@ -410,9 +534,12 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
     except Exception:
         _restore_transactions(root, transactions)
         raise
-    state_path = root / STATE_DIR / STATE_FILE
-    state_path.parent.mkdir(parents=True, exist_ok=True)
-    state_path.write_text(json.dumps({"created": stamp, "transactions": transactions}, indent=2) + "\n", encoding="utf-8")
+    if transactions:
+        # Only record state when something actually changed, so a no-op
+        # re-apply cannot clobber the rollback point of a previous apply.
+        state_path = root / STATE_DIR / STATE_FILE
+        state_path.parent.mkdir(parents=True, exist_ok=True)
+        state_path.write_text(json.dumps({"created": stamp, "transactions": transactions}, indent=2) + "\n", encoding="utf-8")
     return [*results, f"APPLIED {len(transactions)} patch(es); backup: {backup_dir.relative_to(root)}"]
 
 

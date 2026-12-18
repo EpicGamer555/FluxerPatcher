@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.fluxer-patch-bridge/
+*.egg-info/
+.venv/
+
+# Local app copy + runtime artifacts (never commit the app itself)
+Fluxer-Patched/
+live-backups/
+live_backups/
+scratch/
+_verify/
+bridge_state/
+FluxerPatchBridge-Share.zip

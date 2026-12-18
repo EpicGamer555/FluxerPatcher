@@ -1,0 +1,45 @@
+FLUXER PATCH BRIDGE - QUICK START
+
+1. Double-click Run-Fluxer-Bridge.bat.
+2. If Python is missing, press Y to install Python 3.13 automatically.
+   The installer adds Python to your user PATH.
+3. Paste the path to the folder where Fluxer is installed. You may also paste
+   the full path to Fluxer.exe; the script will use its folder automatically.
+   A trailing backslash is okay.
+   If you paste the parent fluxer_desktop folder, the script finds its current
+   installation folder automatically.
+4. Choose 1 (Check only). This is safe and changes nothing.
+5. Choose 2 (Dry run) to preview changes.
+6. Choose 3 (Apply) only after the check succeeds. A backup is created.
+7. If something goes wrong, choose 4 (Roll back the last apply).
+8. Choose 5 to preview the OpenAsar-style slim app.asar (strips unused NPM
+   packages, swaps two for hand-written vanilla shims). Close Fluxer first,
+   then choose 6 to install it. Choose 7 to put the original app.asar back.
+
+After the first successful path entry, the launcher remembers the location
+for the current Windows user in:
+%LOCALAPPDATA%\FluxerPatchBridge\config.txt
+Each Windows user has their own saved location. The launcher validates it every
+time and lets you replace it.
+
+IMPORTANT
+
+The manifest includes one Fluxer specific optimization for version
+2026.1213.22759. It lowers font preload priority so the initial JavaScript can
+start first. Vencord and OpenAsar patches are made for Discord, not Fluxer,
+and cannot safely be copied directly.
+
+The manifest also creates Fluxer-NoDiskCache.bat. Start Fluxer with that file
+to disable Chromium's HTTP, media, and GPU program disk caches. This does not
+disable Windows virtual memory or Fluxer's account and update storage.
+
+Automatic installation uses Windows winget. If winget is unavailable, install
+Python manually from https://www.python.org/downloads/ and enable Add Python to PATH.
+
+Terminal commands:
+Run-Fluxer-Bridge.bat check "C:\Path\To\Fluxer"
+Run-Fluxer-Bridge.bat dry-run "C:\Path\To\Fluxer"
+Run-Fluxer-Bridge.bat apply "C:\Path\To\Fluxer"
+Run-Fluxer-Bridge.bat rollback "C:\Path\To\Fluxer"
+
+The bridge also defaults to patches\manifest.json if --manifest is omitted.

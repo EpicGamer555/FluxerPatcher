@@ -1,0 +1,221 @@
+FLUXER CPU FIX TRACKER
+=======================
+Target: Fluxer desktop 2026.1213.22759  (install: C:\Users\Admin\AppData\Local\fluxer_desktop\current)
+Update this file whenever a fix is applied, verified, rejected or found.
+Status values: DONE (applied + verified) | READY (patch written + tested on a copy, not yet live) |
+               TODO (found, not implemented) | NOOP (checked, no effect in this build) | REJECTED
+
+Last updated: 2026-12-18
+
+
+A. IMPLEMENTED
+--------------
+[READY] voice-speaking-tick-100ms
+    File:    renderer/assets/c42a8c14402c31e8.js
+    Change:  VoiceSpeakingDetection poll setInterval 50 ms -> 100 ms
+    Why:     Halves wakeups of the speaking-detection tick during voice calls.
+    Cost:    Speaking ring reacts about 50 ms later.
+    Pre-sha  58dd28953a53b1d8ed33b7d1923283034c1932d1d8f7eeea76efeca5e7f734a9
+    Post-sha f3e825c69faa7d66f5b59da5d232a328200b3da9ddeca631181e69f537bb96df
+    Verified: apply/rollback byte-exact on a copy; node --check passes.
+
+[READY] voice-settings-meter-throttle
+    File:    renderer/assets/c01c213694c9b76c.js
+    Change:  Voice settings input meter: fftSize 2048 -> 512; sample every 4th frame (~15 Hz);
+             React setState only when the level moves by >= 0.01.
+    Why:     Cuts per-frame analyser work and a React re-render at 60 fps while Voice settings is open.
+    Cost:    Meter is slightly less smooth (15 Hz).
+    Pre-sha  b96d9c3e92c3b7339150adabac70439163a0e5de680ae274f1a254dcb3eef2e3
+    Post-sha 4466fbd0f4f67ea0e9834549878589b66504bfcd05d87b2ce942ed3bed96d29a
+    Verified: apply/rollback byte-exact on a copy; node --check passes.
+
+[DONE] engine: byte-exact 'replace' patches (no CRLF translation) + optional old_count check
+    File:    fluxer_patch_bridge/engine.py, models.py; tests/test_engine.py
+    Why:     Windows write_text turned LF into CRLF and would have broken post-sha checks.
+    Verified: 11 unit tests pass (1 skipped, git spawn).
+
+
+B. ALREADY APPLIED IN THIS BUILD (not new work)
+------------------------------------------------
+[DONE] slim app.asar (OpenAsar-style rebuild), live file sha 2417c623...   (15.16 MB -> 3.34 MB)
+[DONE] chromium-no-disk-cache-launcher -> Fluxer-NoDiskCache.bat exists in the install dir.
+[DONE] lower-font-preload-priority (renderer/index.html) - check still needed on the live file.
+[DONE] Live Chromium switches already disable: UseEcoQoSForBackgroundProcess,
+       IntensiveWakeUpThrottling, AllowAggressiveThrottlingWithWebSocket,
+       SpareRendererForSitePerProcess, MediaSessionService, HardwareMediaKeyHandling.
+
+
+C. FOUND, NOT DONE (potential further fixes)
+---------------------------------------------
+[NOOP] Remove IntensiveWakeUpThrottling + AllowAggressiveThrottlingWithWebSocket from the
+       'fce' list in main/chunks/chunk-RX6YJ5GT.js (audit item 0-1).
+       Reason: the live cmdline already disables both. Removing them from the list would change nothing.
+       Re-check only if the live cmdline changes.
+
+[TODO] Voice mic-meter rAF spins at 60 fps when its refs are missing
+       File: renderer/assets/1818fd6c1ac3e333.js  (callback A)
+       Fix:  stop rescheduling when refs are null and restart on connect. Needs a safe restart path
+             (cancelAnimationFrame is used in teardown), so it is not a one-line patch.
+
+[TODO] Recording waveform rAF has no hidden/unfocused gate
+       File: renderer/assets/af0e54ba0a21a6ca.js  (ex, ~line 133734)
+       Fix:  copy the document.hidden pattern from renderer/assets/1612b317b470dffb.js (callback s).
+
+[TODO] 100 ms :hover poll runs while mounted
+       File: renderer/assets/13ade33fe37339ec.js:13936
+       Fix:  event-driven hover, or slow it when unfocused. Needs UI testing.
+
+[TODO] 50 ms focus polls (AbortSignal.timeout(600)) and 200 ms document.hasFocus() poll
+       File: renderer/assets/48f9b998298a2602.js
+       Fix:  use focus/blur events with a poll fallback. Needs UI testing.
+
+[TODO] AudioContext never suspended (master + playback contexts live for the app lifetime)
+       File: renderer/assets/4b0e05337a56f63a.js
+       Fix:  suspend when no audio is playing; resume on demand. Risk: first-sound latency.
+
+[TODO] Continuous CSS infinite animations (paint/composite cost while idle)
+       File: renderer/assets/3c13d8d8cbffea44.css (+ small per-feature CSS files)
+       Items: .Skeleton shimmer (animates background-position, not composited, 3.2 s);
+              recording box-shadow pulse (1.1 s); typing dots (1 s); spinners.
+       Fix:   animate transform/opacity instead, or pause when the window is unfocused.
+       Risk:  visual change; check against the reduced-motion settings.
+
+[TODO] 28 backdrop-filter layers (GPU compositing)
+       Files: 8f502c2beb270366.css (x10), e453158fe71ce9c3.css (x2), 2cde59c9442dc240.css (x1), others
+       Fix:   reduce blur radius or drop it on low-power mode. Visual change; not measured yet.
+
+[TODO] Voice-state and presence cascades
+       File: renderer/assets/5ed7df9ebdc8da18.js (applyVoiceStateUpdate / writeGuildVoiceStates)
+       Fix:   replace whole-array rewrites with keyed updates. Larger refactor; needs gateway testing.
+
+[TODO] Hybrid-CPU (Intel 12th-14th gen) support - NOT implemented, NOT measured
+       Candidates:
+         - FLUXER_STREAMING_GPU_SCHEDULING_PRIORITY=off (main process, screen-share only)
+         - GPU flag force_high_performance_gpu / force_low_power_gpu via a flag file
+           (flag-file names known: fluxer_desktop-flags.conf / fluxer-flags.conf; directory not traced yet)
+         - Windows thread priority / P-core affinity for renderer+GPU (needs a launcher)
+       Next: measure gaming frame times (PresentMon/CapFrameX) with and without each option.
+
+[TODO] 'Chrome build' / PWA leftovers
+       Files: renderer/manifest.json, browserconfig.xml, index.html manifest/apple/msapplication tags,
+              renderer/web/* icons, serviceWorker refs (37), PushManager (10)
+       Fix:   remove only after confirming nothing in the desktop shell needs them.
+       CPU payoff: small (startup and I/O, not steady-state CPU).
+
+[TODO] Renderer virtualizer / flushSync in the message list
+       Files: renderer/assets/3096c0e544e662e2.js, 13055d2759f62411.js
+       Status: counts only; not read in detail.
+
+[TODO] StreamingPriority side effects during screen share (background throttling off,
+       ABOVE_NORMAL priority, display-sleep blocker) - behaviour is intentional; review only if
+       gaming stutters while sharing.
+
+
+D. NEEDS YOUR DECISION
+----------------------
+1. Live install: the patches are not in the live install yet. Install needs Fluxer CLOSED.
+   Reply "close Fluxer and install" to let me do it (backup is written first; rollback is available).
+2. The 'chrome build' PWA removal and hybrid-CPU launcher are both changes I would rather
+   not ship without your sign-off.
+
+
+E. HOW TO CHECK THE EFFECT
+--------------------------
+- Task Manager > Details > CPU (and 'CPU time'): record the renderer (Fluxer, type=renderer) before and after.
+- PowerShell: (Get-Process Fluxer | Measure-Object TotalProcessorTime -Sum) twice, 30 s apart.
+- DevTools: View > Toggle Developer Tools > Performance > Record 10 s in each state.
+- States: A idle (visible), B unfocused (another window in front), C active voice call with a
+  speaking participant.
+
+
+F. RECEIVE-SIDE NOISE SUPPRESSION ("Krisp-style" for other users' audio, 2026-12-17)
+-------------------------------------------------------------------------------------
+[READY] receive-noise-suppression + receive-noise-suppression-hook
+    Files:   renderer/index.html  (inline <script> injected before </head>)
+             renderer/assets/94f1f77ed6e4b07f.js  (LiveKit RemoteAudioTrack.connectWebAudio hook)
+    What:    Applies Fluxer's own bundled neural noise-suppression model (GTCRN, MIT, wasm
+             /assets/50d85a9056b0a558.wasm) to INCOMING remote participant audio, so other
+             users' background noise (fans, keyboards, rooms) is cancelled before it reaches
+             your ears. Uses the existing Web Audio path LiveKit already opens for webAudioMix
+             (source -> webAudioPluginNodes -> gain -> destination) by calling
+             track.setWebAudioPlugins([gtcrnWorkletNode]) on each remote audio track.
+    Toggle:  In-call floating pill bottom-right "Noise cancel (others): ON|OFF" (appears while
+             remote audio tracks are attached) or Alt+Shift+N. Stored in localStorage key
+             'fluxer:receive-noise-suppression' ('on' default / 'off'). Applies to all remote
+             participants in the voice call.
+    Note:    Krisp itself is a proprietary SDK and is NOT bundled in Fluxer (no krisp binaries,
+             assets or SDK calls exist in app.asar / unpacked renderer). GTCRN is the bundled
+             neural speech-enhancement model used as the Krisp-equivalent.
+    Limits:  Voice audio is downmixed to mono for the model (normal for all Fluxer NS backends);
+             needs a 48 kHz or 16 kHz voice AudioContext and WebAssembly SIMD. If the voice
+             context runs at 44.1 kHz the hook passes audio through untouched (console log
+             "[ReceiveNS] unsupported").
+    Patch hashes:
+      index.html   pre 9914943f61f964ac237e022fd8bfc2b4bb4e94c6b37249f8370e79b53d7fce1e
+                   (also accepts index-boot-patched bb0b800e6df235221acf77fc4b25763006b39e97c86d2b60436d75ce11cd1a5b)
+                   post (from original) 3792d0153cf4d0b745427320b149ae0d36724c3354b6262352509750790b6b3d
+                   post (from patched)  3d3458d0b64bf71211e38a75b71c226a6b85d9bcfc7e671cd5c453e3cb4a41a6
+      94f1f77...   pre 7135f5e1943484f07ffac462a9e33521302b2f584bb222ad1cf18f8873110c44
+                   post 44ff673db95e0016067c9b34e91971e8abc8649ad4e43d140873d7963ac396e1
+    Verified: engine check() OK on live install; apply simulated on a temp root (idempotent, re-check OK);
+              node --check on injected script; node mock harness exercised hook chain, ready swap,
+              toggle off/on and 44.1 kHz fallback; unittest suite 14 tests OK (skipped=1).
+
+G. CONFIGURABLE RECEIVE NOISE SUPPRESSION (in-app switch, 2026-12-18)
+---------------------------------------------------------------------
+[DONE] receive-noise-suppression-settings
+    Files:   patches/manifest.json (#13 #14 #15); live fluxer_renderer index.html + assets
+    What:    Adds a "Noise suppression" switch to Settings > Voice & Video > Voice channels
+             (label id h15Na9 reused pattern); it writes VoiceSettings.receiveNoiseSuppression.
+    Toggle:  Defaults ON. Persists via the Fluxer VoiceSettings store; the in-call pill reads
+             VoiceSettings.receiveNoiseSuppression with a localStorage fallback.
+    Behavior: Same in-call NS pipeline as the old localStorage pill (section F); flipping the
+             switch applies at once, and the live module store is already patched.
+    Manifest patches:
+      #13 voice-incoming-noise-suppression-ui
+          target @module:fluxer_renderer/assets/26e3083b4c870b3c.js
+          pre d9a5bdaf0d5a2e091f2138d246f6884b4cd824409709458c772638409d481397
+          post b39ff0924c9e8bdd4a3ac7559b8a001d7d92ae00d2b0a44d966ca89e4465f6db
+      #14 voice-settings-incoming-noise-suppression-persist
+          target @module:fluxer_renderer/assets/d273c6ec85177b8b.js
+          pre fded703c438e9bbc17e7a30070e2ba5d681d1ca555be3367ae2e2f47b4e07be7
+          post 4a37bfafd32f395447d2f672449d961a2dd444437fd10eecffffbc34b149a03b
+      #15 receive-noise-suppression-voice-settings-source
+          target @module:fluxer_renderer/index.html
+          pre 2ca0c206cd2c4353369e64886a10f5bde8e006cd606a75e2821098c9280cb168
+          post 83dbcfea10896342b79005428578cdf0beaa0cd39a34ddb9b22b134af4662197
+    Verified: manifest #13-#15 written with the pre/post hashes above; #15 index.html post sha
+             83dbcfea10896342... matches the live bridge copy (backup 20261218T011856Z).
+
+
+H. PATCH ENGINE: CHAINED-PATCH FIXES (2026-12-18)
+---------------------------------------------------
+[DONE] engine: chain-aware check/apply + per-patch rollback backups
+    File:    fluxer_patch_bridge/engine.py; tests/test_engine.py; FluxerPatchBridge-Share (synced + zip rebuilt)
+    Bugs found (reproduced on real module-store files before fixing):
+      1. check() compared each patch only against its own pre/post hashes, so a
+         patch chained behind another on the same file reported FAIL "hash
+         mismatch" at any intermediate state and apply aborted. A clean install
+         applying the full manifest hit this on #15 and the overlay patch.
+      2. All transactions on one target shared a single backup path, so each
+         chained patch overwrote the previous one's rollback backup; rollback
+         restored an intermediate state instead of the original file.
+      3. A no-op re-apply overwrote state.json with an empty transaction list,
+         destroying the previous apply's rollback point.
+    Fixes:
+      - check(): patches whose pre-state sits behind earlier chain members are
+        reported "OK ...: queued (applies after ...)"; patches whose post state
+        was passed by later chain members report "already applied (covered by
+        chain)". Structure-only validation for queued patches.
+      - apply(): same covered check skips already-reflected patches; each
+        transaction now gets its own backup slot (backups/<stamp>/<patch-id>/...);
+        state.json is only written when something actually changed.
+      - manifest: #13 gained sha256_alt = ea74d8d6... (pristine 26e3083b4c870b3c.js)
+        so check passes on an unpatched renderer.
+    Tests: 4 new (ChainedPatchQueueTests x3, RealManifestChainContinuityTests x1);
+           suite 25 tests OK (skipped=1, git spawn).
+    Verified: full 16-patch manifest check on the live install: 16 OK / 0 FAIL.
+              Real-file lifecycle on a reconstructed intermediate state
+              (index=f7a7045e, ui=d9a5bdaf, persist=fded703c): apply -> final
+              hashes == live; re-apply no-op; rollback -> originals restored;
+              re-apply -> final again. Share zip rebuilt with the fixed engine.
