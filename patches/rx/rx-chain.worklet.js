@@ -1,0 +1,111 @@
+// rx-chain.worklet.js — 128-sample quantum processor for the receive-side neural denoise chain.
+// Batches input quanta into blocks for the inference worker and plays back the delayed, denoised stream.
+// Wiring: the main thread creates a MessageChannel (one end -> worker via {t:'attach', id, port}) and
+// transfers the other end here with node.port.postMessage({t:'wire', port}, [port]). Results then
+// travel worklet <-> worker directly without touching the main thread.
+// Data protocol: {t:'in', q:<first quantum index of block>, buf:Float32Array(B*128)} out;
+//                {t:'out', q, buf} in; {t:'kill', id} out on destroy.
+// Stats (posted on this.port every ~200 quanta): {t:'stats', q, underruns, late, received, ...}.
+// Output for input quantum q plays at quantum q+D (fixed delay, so the dry path can be delayed to match).
+// Ring slots are tagged with the block start quantum they hold: if a block is dropped as late the gap
+// plays as one block of silence and audio resumes on the next block (no permanent stall).
+class RxChainProcessor extends AudioWorkletProcessor {
+  constructor(options) {
+    super();
+    const o = (options && options.processorOptions) || {};
+    this.D = Math.max(2, o.delayQuanta | 0 || 8); // output delay in quanta
+    this.B = Math.max(1, o.blockQuanta | 0 || 3); // quanta per block sent to the worker
+    this.nb = Math.ceil((this.D + this.B + 4) / this.B); // ring slots (blocks)
+    this.cap = this.nb * this.B;                          // ring length in quanta
+    this.ring = new Float32Array(this.cap * 128);
+    this.qtag = new Float64Array(this.nb).fill(-1);       // block start quantum held by each slot
+    this.inBuf = new Float32Array(this.B * 128);
+    this.inFill = 0;
+    this.q = 0;          // index of the quantum being processed
+    this.underruns = 0;  // quanta played as silence after warm-up
+    this.late = 0;       // results dropped (stale, duplicate, or malformed)
+    this.lateBad = 0;    // malformed results
+    this.lateStale = 0;  // play-out quantum already passed
+    this.lateSlot = 0;   // newer block already holds the slot
+    this.received = 0;   // 'out' messages seen
+    this.uFirst = -1;    // quantum index of the first underrun
+    this.uLast = -1;     // quantum index of the last underrun
+    this.since = 0;
+    this.wired = false;  // true once the direct worklet <-> worker port is installed
+    this.dead = false;   // true once the owning track was dropped
+    this.id = o.id == null ? null : o.id; // worker-side chain id (for kill on destroy)
+    this.data = null;
+    this._onData = (ev) => {
+      const d = ev && ev.data;
+      this.received++;
+      if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
+      const q0 = d.q | 0;
+      if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }
+      if (q0 + this.D < this.q) { this.late++; this.lateStale++; return; }  // its play-out quantum already passed
+      const slot = (q0 % this.cap) / this.B;
+      if (this.qtag[slot] > q0) { this.late++; this.lateSlot++; return; }  // a newer block already owns the slot
+      this.ring.set(d.buf, slot * this.B * 128);
+      this.qtag[slot] = q0;
+    };
+    // Messages from the main thread (node.port). Once wired, worker results never come through here;
+    // anything that is not wire/destroy is treated as a result for the legacy main-routed path.
+    this.port.onmessage = (ev) => {
+      const d = ev && ev.data;
+      if (d && d.t === 'wire' && d.port) {
+        this.data = d.port;
+        this.data.onmessage = this._onData;
+        this.wired = true;
+        return;
+      }
+      if (d && d.t === 'destroy') {
+        if (!this.dead) {
+          this.dead = true;
+          try { if (this.data) this.data.postMessage({ t: 'kill', id: this.id }); } catch (e) {}
+        }
+        return;
+      }
+      this._onData(ev);
+    };
+  }
+  process(inputs, outputs) {
+    const out = outputs[0] && outputs[0][0];
+    const inp = inputs[0] && inputs[0][0];
+    if (this.dead) { if (out) out.fill(0); return false; }
+    if (!this.wired) { if (out) out.fill(0); return true; }  // silence until the worker port is wired
+    const q = this.q;
+    if (inp && inp.length === 128) this.inBuf.set(inp, this.inFill);
+    else this.inBuf.fill(0, this.inFill, this.inFill + 128);
+    this.inFill += 128;
+    if (this.inFill === this.inBuf.length) {
+      const block = this.inBuf;
+      this.inBuf = new Float32Array(block.length);
+      this.inFill = 0;
+      this.data.postMessage({ t: 'in', q: q - this.B + 1, buf: block }, [block.buffer]);
+    }
+    const src = q - this.D;
+    if (out) {
+      if (src < 0) {
+        out.fill(0); // pipeline priming: no worker result can exist yet
+      } else {
+        const base = src - (src % this.B);
+        const slot = (base % this.cap) / this.B;
+        if (this.qtag[slot] === base) {
+          const s = (src % this.cap) * 128;
+          out.set(this.ring.subarray(s, s + 128));
+        } else {
+          out.fill(0);
+          if (this.uFirst < 0) this.uFirst = src;
+          this.uLast = src;
+          this.underruns++;
+        }
+      }
+    }
+    this.q = q + 1;
+    if (++this.since >= 200) {
+      this.since = 0;
+      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot });
+    }
+    return true;
+  }
+}
+registerProcessor('fluxer-rx-chain', RxChainProcessor);

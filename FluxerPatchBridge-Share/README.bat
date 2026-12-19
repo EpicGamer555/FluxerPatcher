@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.3.2"
+set "VERSION=0.4"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -34,7 +34,7 @@ echo ================================================================
 echo.
 echo   README.bat              This tutorial. Double-click to run.
 echo   Run-Fluxer-Bridge.bat   The launcher. This is the one you use.
-echo   patches\manifest.json   16 reviewed patches with target files
+echo   patches\manifest.json   28 reviewed patches with target files
 echo                           and version ranges.
 echo   fluxer_patch_bridge\    The Python engine that does the work.
 echo   README.md               Full written documentation.
@@ -186,6 +186,13 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
+echo 0.4 highlight - receive noise suppression now chains three neural
+echo models on every incoming voice stream: DeepFilterNet3, GTCRN and
+echo DTLN (about 100 ms of delay, compensated automatically). The voice
+echo pill toggle, Alt+Shift+N and the Settings switch work as before.
+echo If the neural chain cannot start, the RNNoise engine takes over.
+echo.
+
 echo 0.3.2 fix - menu option 3 closed the window instead of applying
 echo (it jumped to a missing label). The GPU/iGPU toggle is back as menu
 echo option 9 and now really works: your choice is saved in

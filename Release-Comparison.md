@@ -36,3 +36,15 @@ All releases share the same folder layout (top‑level `FluxerPatchBridge-Share/
 - **0.3.1 FIX**: `FluxerPatchBridge-0.3.1-FIX.zip` — **signature‑based target resolution**: renderer updates rename content‑hashed chunks; every module patch now carries a content signature so check/dry‑run/apply re‑resolve the new file names instead of failing with `hash mismatch`/`target does not exist`. Hash pins refreshed for renderer module `4cd37d95…` (2026.1213.22759); menu Q‑to‑quit and garbage‑collection path bugs fixed in `Run-Fluxer-Bridge.bat`
 
 > **Note**: 0.2.1 and 0.3 are functionally identical in patches and engine; the only difference is the addition of the `README.bat` tutorial and, in 0.3, the Share‑package docs pointing to it.
+
+
+## 0.4 — neural receive-side noise suppression chain
+
+| Item | 0.4 |
+|---|---|
+| **Release date** | 2026-12-19 |
+| **Patches shipped** | 28 (17 file edits/launcher/asar patches + 11 `kind: "asset"` payload installs) |
+| **New in 0.4** | • Receive-side noise suppression now runs a 3-model chain on every incoming voice stream: **DeepFilterNet3 (48 kHz) → GTCRN (16 kHz) → DTLN (16 kHz, 2 stages)** on onnxruntime-web (wasm) in a Web Worker, fed by an AudioWorklet ring buffer (12-quanta look-ahead, dry path delayed 4,752 + 1,536 samples to stay aligned)<br>• New patch `receive-noise-suppression-overlay-rx-chain` rewrites the `index.html` overlay script (v4 → v5; `window.__fluxerRxNS.version === 5`, adds `engine()` and `chainStats()`)<br>• 11 new asset patches add `/assets/rx-*` to the `fluxer_renderer` module (about 17 MB, models + wasm zlib-compressed)<br>• RNNoise stays as automatic fallback if the chain cannot start (old Chromium, init timeout, load error)<br>• Engine: new declarative patch kind `asset` (`file`, `sha256`, `bytes`, `upsert: true` appends the file to `module.json`; rollback removes it and restores `module.json` / `.installed-files.json` byte-for-byte) |
+| **Engine / manifest** | `fluxer_patch_bridge/models.py` + `engine.py` gain `kind: "asset"`; 36 unit tests (5 new asset tests); apply/check/rollback exercised end-to-end on a copy of a live 0.3.2 install |
+| **Known caveats** | Chain adds about 130 ms of one-way delay on incoming voice; it is processed per-participant stream at 48 kHz only; needs a Chromium with `DecompressionStream` and AudioWorklet in the renderer (falls back to RNNoise otherwise). Node is still required on the machine that runs the bridge (module metadata sync) |
+| **Download** | `FluxerPatchBridge-0.4.zip` |

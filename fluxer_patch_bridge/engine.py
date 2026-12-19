@@ -89,7 +89,9 @@ const file = path.join(dir, ".installed-files.json");
 const doc = JSON.parse(fs.readFileSync(file, "utf8"));
 doc.files = doc.files || {};
 for (const rel of rels) {
-  const stat = fs.lstatSync(path.join(dir, rel));
+  const full = path.join(dir, rel);
+  if (!fs.existsSync(full)) { delete doc.files[rel]; continue; }
+  const stat = fs.lstatSync(full);
   doc.files[rel] = [stat.size, stat.mtimeMs, stat.ctimeMs, stat.ino];
 }
 fs.writeFileSync(file, JSON.stringify(doc));
@@ -186,7 +188,9 @@ def _structure_problem(patch) -> str | None:
             return "asar-replace patches require an inner archive path"
     if patch.kind == "launcher" and (not patch.output or not patch.arguments):
         return "launcher patches require output and arguments"
-    if patch.kind not in ("diff", "replace", "asar-replace", "launcher"):
+    if patch.kind == "asset" and patch.file is None:
+        return "asset patches require a file"
+    if patch.kind not in ("diff", "replace", "asar-replace", "launcher", "asset"):
         return f"unsupported patch kind {patch.kind}"
     return None
 
@@ -298,25 +302,35 @@ def resolve_target(root: Path, raw: str, modules_root: Path | None = None) -> tu
     return target, None
 
 
-def _resync_module_manifest(module_dir: Path, rels: list[str]) -> None:
+def _resync_module_manifest(module_dir: Path, rels: list[str], add: list[str] | None = None) -> None:
     """Rewrite module.json bytes+sha256 for patched files.
 
     Fluxer validates installed module files against these declarations on the
     next launch; without this step the app treats the patch as corruption and
     re-extracts the pristine package from modules/download/<sha>.br.
+    Files listed in ``add`` (asset patches with ``upsert``) may be appended
+    when module.json does not declare them yet; everything else must already
+    be declared.
     """
     manifest_path = module_dir / MODULE_MANIFEST_JSON
     if not manifest_path.is_file():
         raise RuntimeError(f"module {module_dir} has no {MODULE_MANIFEST_JSON}; refusing to patch it")
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
-    entries = {entry.get("path"): entry for entry in data.get("files", []) if isinstance(entry, dict)}
+    files = data.get("files", [])
+    entries = {entry.get("path"): entry for entry in files if isinstance(entry, dict)}
+    allowed_new = set(add or ())
     for rel in rels:
-        entry = entries.get(rel)
-        if entry is None:
-            raise RuntimeError(f"{MODULE_MANIFEST_JSON} in {module_dir} does not declare {rel}")
+        entry: dict[str, Any] | None = entries.get(rel)
         target = module_dir / rel
+        if entry is None:
+            if rel not in allowed_new:
+                raise RuntimeError(f"{MODULE_MANIFEST_JSON} in {module_dir} does not declare {rel}")
+            entry = {"path": rel}
+            files.append(entry)
+            entries[rel] = entry
         entry["bytes"] = target.stat().st_size
         entry["sha256"] = sha256(target)
+    data["files"] = files
     manifest_path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
@@ -349,30 +363,35 @@ def _sync_modules(backup_dir: Path, touched: dict[str, dict[str, Any]]) -> None:
         manifest_backup = backup_dir / "modules" / name / MODULE_MANIFEST_JSON
         manifest_backup.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(module_manifest, manifest_backup)
-        _resync_module_manifest(module_dir, entry["rels"])
+        _resync_module_manifest(module_dir, entry["rels"], entry.get("add"))
         _sync_module_installed_files(module_dir, entry["rels"])
 
 
 def _restore_transactions(root: Path, transactions: list[dict[str, Any]]) -> None:
     modules: dict[str, dict[str, Any]] = {}
     for transaction in reversed(transactions):
-        if transaction.get("created"):
-            (root / transaction["target"]).unlink(missing_ok=True)
-            continue
-        if not transaction.get("backup"):
-            continue
-        backup = root / transaction["backup"]
         module_dir_text = transaction.get("module_dir")
         module_rel = transaction.get("module_rel")
         if module_dir_text and module_rel:
             module_dir = Path(module_dir_text)
-            shutil.copy2(backup, module_dir / module_rel)
             entry = modules.setdefault(module_dir_text, {"rels": [], "json_backup": None, "manifest_backup": None})
             entry["rels"].append(module_rel)
             if transaction.get("module_json_backup"):
                 entry["json_backup"] = root / transaction["module_json_backup"]
             if transaction.get("module_manifest_backup"):
                 entry["manifest_backup"] = root / transaction["module_manifest_backup"]
+            if transaction.get("created"):
+                # Asset patch that added a file the module did not ship: drop it again.
+                (module_dir / module_rel).unlink(missing_ok=True)
+                continue
+        if transaction.get("created"):
+            (root / transaction["target"]).unlink(missing_ok=True)
+            continue
+        if not transaction.get("backup"):
+            continue
+        backup = root / transaction["backup"]
+        if module_dir_text and module_rel:
+            shutil.copy2(backup, Path(module_dir_text) / module_rel)
         else:
             shutil.copy2(backup, root / transaction["target"])
     for module_dir_text, entry in modules.items():
@@ -502,6 +521,57 @@ def _signature_verdicts(target: Path, chain: list) -> dict[str, str]:
     return _simulate_chain(content, chain)
 
 
+def _module_declares(module_dir: Path, rel: str) -> bool:
+    manifest_path = module_dir / MODULE_MANIFEST_JSON
+    try:
+        data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return any(isinstance(entry, dict) and entry.get("path") == rel for entry in data.get("files", []))
+
+
+def _asset_payload_problem(patch) -> str | None:
+    """Validate an asset patch's payload file against the manifest pins."""
+    if patch.file is None:
+        return "asset patches require a file"
+    if not patch.file.is_file():
+        return f"asset payload does not exist ({patch.file})"
+    digest = sha256(patch.file)
+    if digest != patch.sha256:
+        return f"asset payload hash mismatch (expected {patch.sha256}, got {digest})"
+    if patch.bytes is not None and patch.file.stat().st_size != patch.bytes:
+        return f"asset payload size mismatch (expected {patch.bytes}, got {patch.file.stat().st_size})"
+    return None
+
+
+def _asset_verdict(root: Path, patch, version: str) -> str:
+    """Verdict line for an asset patch (installs a file into the app/module)."""
+    problem = _structure_problem(patch) or _asset_payload_problem(patch)
+    if problem:
+        return f"FAIL {patch.id}: {problem}"
+    if patch.compatible:
+        low = patch.compatible.get("min")
+        high = patch.compatible.get("max")
+        if low and version < low or high and version >= high:
+            return f"FAIL {patch.id}: Fluxer version {version} is outside compatibility range"
+    try:
+        target, module = resolve_target(root, str(patch.target))
+    except (FileNotFoundError, ValueError) as error:
+        return f"FAIL {patch.id}: target cannot be resolved ({patch.target}; {error})"
+    if target.exists():
+        if not target.is_file():
+            return f"FAIL {patch.id}: target exists and is not a file ({patch.target})"
+        if sha256(target) == patch.sha256:
+            return f"OK   {patch.id}: already applied"
+        return f"OK   {patch.id}: {patch.description or patch.source} (replaces existing file)"
+    if module is not None and not patch.upsert and not _module_declares(Path(module["dir"]), module["rel"]):
+        return (
+            f"FAIL {patch.id}: {MODULE_MANIFEST_JSON} does not declare {module['rel']} "
+            "and the patch does not set \"upsert\": true"
+        )
+    return f"OK   {patch.id}: {patch.description or patch.source}"
+
+
 def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
     root = root.resolve()
     if not root.is_dir():
@@ -513,6 +583,9 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
     for patch in patches:
         if not patch.enabled:
             messages.append(f"SKIP {patch.id}: disabled")
+            continue
+        if patch.kind == "asset":
+            messages.append(_asset_verdict(root, patch, version))
             continue
         chains = _target_chains(root, patches)
         try:
@@ -628,6 +701,45 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
     try:
         for patch in selected:
             target, module, remapped = _resolve_patch_file(root, patch)
+            if patch.kind == "asset":
+                # Installs a payload file (new or replacing). Same bytes already in place -> nothing to do.
+                if target.is_file() and sha256(target) == patch.sha256:
+                    continue
+                problem = _asset_payload_problem(patch)
+                if problem:
+                    raise RuntimeError(f"patch {patch.id} rejected: {problem}")
+                assert patch.file is not None
+                existed = target.exists()
+                if module is not None:
+                    backup = backup_dir / "modules" / module["module"] / str(patch.id) / module["rel"]
+                    transaction = {
+                        "id": patch.id, "target": str(patch.target),
+                        "backup": str(backup.relative_to(root)) if existed else None,
+                        "created": not existed,
+                        "module": module["module"], "module_dir": module["dir"], "module_rel": module["rel"],
+                        "module_json_backup": str((backup_dir / "modules" / module["module"] / INSTALLED_FILES_JSON).relative_to(root)),
+                        "module_manifest_backup": str((backup_dir / "modules" / module["module"] / MODULE_MANIFEST_JSON).relative_to(root)),
+                    }
+                    entry = touched_modules.setdefault(module["module"], {"dir": module["dir"], "rels": [], "add": []})
+                    entry["rels"].append(module["rel"])
+                    if not existed:
+                        entry["add"].append(module["rel"])
+                else:
+                    backup = backup_dir / str(patch.id) / str(patch.target)
+                    transaction = {
+                        "id": patch.id, "target": str(patch.target),
+                        "backup": str(backup.relative_to(root)) if existed else None,
+                        "created": not existed,
+                    }
+                if existed:
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(target, backup)
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(patch.file, target)
+                if sha256(target) != patch.sha256:
+                    raise RuntimeError(f"patch {patch.id} produced an unexpected file hash")
+                transactions.append(transaction)
+                continue
             # Skip patches already reflected in the file: either their own
             # post hash matches, or later chain members moved the file past
             # their post state. Signature-remapped patches carry stale hashes
@@ -669,7 +781,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                     "module_json_backup": str((backup_dir / "modules" / module["module"] / INSTALLED_FILES_JSON).relative_to(root)),
                     "module_manifest_backup": str((backup_dir / "modules" / module["module"] / MODULE_MANIFEST_JSON).relative_to(root)),
                 }
-                entry = touched_modules.setdefault(module["module"], {"dir": module["dir"], "rels": []})
+                entry = touched_modules.setdefault(module["module"], {"dir": module["dir"], "rels": [], "add": []})
                 entry["rels"].append(module["rel"])
             else:
                 backup = backup_dir / str(patch.id) / patch.target

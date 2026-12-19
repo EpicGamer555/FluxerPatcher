@@ -27,6 +27,9 @@ class Patch:
     sha256_alt: list[str] | None = None
     post_sha256_alt: list[str] | None = None
     signature: str | None = None
+    file: Path | None = None
+    bytes: int | None = None
+    upsert: bool = False
 
     @classmethod
     def from_json(cls, value: dict[str, Any], manifest_dir: Path) -> "Patch":
@@ -64,4 +67,7 @@ class Patch:
             post_sha256_alt=[str(h).lower() for h in value.get("post_sha256_alt", [])],
             start_options=[str(o) for o in value.get("start_options", [])],
             signature=str(value["signature"]) if value.get("signature") else None,
+            file=(manifest_dir / str(value["file"])).resolve() if value.get("file") else None,
+            bytes=int(value["bytes"]) if value.get("bytes") is not None else None,
+            upsert=bool(value.get("upsert", False)),
         )

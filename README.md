@@ -52,6 +52,41 @@ The manifest contains Fluxer-specific, hash-pinned optimizations. Vencord and
 OpenAsar patch Discord, while Fluxer has a different runtime, so their patches
 cannot be copied directly.
 
+### Receive-side noise suppression (0.4: neural chain)
+
+With the manifest applied, incoming voice (the participants you hear, not your
+microphone) is cleaned inside the renderer by a chain of three neural models
+that process every stream in sequence:
+
+| Stage | Model | Rate | Frame |
+|---|---|---|---|
+| 1 | DeepFilterNet3 | 48 kHz | 512 samples, 512 hop |
+| 2 | GTCRN | 16 kHz (resampled) | STFT 512 / hop 256 |
+| 3 | DTLN stages 1 + 2 | 16 kHz (resampled) | 512 samples, hop 128, overlap-add |
+
+- An AudioWorklet feeds 128-sample quanta over a `MessageChannel` to a Web
+  Worker, which runs onnxruntime-web (wasm) so the main thread stays free.
+  The worklet holds a small look-ahead ring (default 12 quanta = 32 ms) so a
+  late worker reply does not glitch the stream.
+- The chain's algorithmic delay is 4,752 samples; the patch delays the dry
+  signal by `4,752 + 12 * 128` samples at 48 kHz (about 130 ms total) so the
+  processed and dry paths stay time-aligned when the node is switched off or
+  bypassed.
+- If the chain cannot start (old Chromium without `DecompressionStream`, load
+  failure, init timeout) the overlay falls back to the RNNoise engine from 0.2
+  automatically, and the Settings label says which engine is active.
+- The same controls apply: Settings -> Voice and Video -> Voice channels ->
+  Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
+  `window.__fluxerRxNS.version` is `5`, `window.__fluxerRxNS.engine()` reports
+  `{name, chainBroken}` and `window.__fluxerRxNS.chainStats()` returns the last
+  worklet statistics (`q, underruns, late, received, ...`).
+- Files: the `receive-noise-suppression-overlay-rx-chain` patch rewrites the
+  overlay script in `index.html`, and eleven `kind: "asset"` patches install
+  `assets/rx-*.js|mjs|z` into the `fluxer_renderer` module (about 17 MB;
+  the three models and the wasm runtime are zlib-compressed). The engine
+  appends those files to the module's `module.json` (asset patches carry
+  `"upsert": true` for that) and they are removed again on rollback.
+
 ## Command-line usage
 
 ```text
@@ -153,6 +188,10 @@ The `source` field is provenance only; it does not imply that a Discord patch
 is compatible with Fluxer. Keep third-party patch files reviewed and pinned.
 Use `kind: "diff"` with a `diff` file for unified diffs, or `kind: "replace"`
 with exact `old` and `new` text for small changes in unpacked assets.
+`kind: "asset"` installs a payload file instead: `file` names the payload
+inside the manifest folder (`patches/rx/...`), `sha256` and `bytes` pin it, and
+`upsert: true` lets the engine append a file the module's `module.json` does
+not declare yet (removed again on rollback).
 
 ## Development
 

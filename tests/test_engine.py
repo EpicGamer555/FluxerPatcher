@@ -559,6 +559,163 @@ class RealManifestChainContinuityTests(unittest.TestCase):
                     state = patch.post_sha256
 
 
+class AssetPatchTests(unittest.TestCase):
+    """kind=asset installs a payload file into the module (or app root)."""
+
+    def _node_runnable(self) -> bool:
+        try:
+            return subprocess.run(["node", "--version"], capture_output=True).returncode == 0
+        except OSError:
+            return False
+
+    def _make_store(self, tmp: Path):
+        root = tmp / "app"
+        base = tmp / "modules"
+        mdir = base / "store" / "fluxer_renderer" / "sha1"
+        (mdir / "assets").mkdir(parents=True)
+        root.mkdir()
+        old = b"// old asset\n"
+        (mdir / "assets" / "old.js").write_bytes(old)
+        doc = {"module": "fluxer_renderer", "files": [
+            {"path": "assets/old.js", "sha256": hashlib.sha256(old).hexdigest(), "bytes": len(old)},
+        ]}
+        (mdir / "module.json").write_text(json.dumps(doc), encoding="utf-8")
+        (mdir / ".installed-files.json").write_text(json.dumps({"files": {}}), encoding="utf-8")
+        (base / "state.json").write_text(json.dumps(
+            {"committed": {"fluxer_renderer": "sha1"}, "staged": {}}), encoding="utf-8")
+        return root, base, mdir
+
+    def _asset_patch(self, patch_id, data: bytes, target: str, **extra):
+        payload = self.tmp / "rx" / f"{patch_id}.bin"
+        payload.parent.mkdir(parents=True, exist_ok=True)
+        payload.write_bytes(data)
+        patch = {
+            "id": patch_id, "source": "test", "kind": "asset",
+            "description": "asset " + patch_id, "target": target,
+            "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+            "file": f"rx/{patch_id}.bin",
+        }
+        patch.update(extra)
+        return patch
+
+    def _manifest(self, root: Path, patches: list) -> Path:
+        manifest = self.tmp / "m.json"
+        manifest.write_text(json.dumps(
+            {"schema": 1, "target": {"name": "fluxer"}, "patches": patches}), encoding="utf-8")
+        return manifest
+
+    def _with_store(self, patches_builder):
+        from fluxer_patch_bridge import engine
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            self.tmp = tmp
+            root, base, mdir = self._make_store(tmp)
+            orig = engine._modules_root
+            engine._modules_root = lambda: base
+            try:
+                patches_builder(root, base, mdir)
+            finally:
+                engine._modules_root = orig
+
+    def test_new_module_asset_is_installed_upserted_and_rolled_back(self):
+        if not self._node_runnable():
+            self.skipTest("node not available")
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            data = b"self.onmessage=()=>{};\n"
+            patch = self._asset_patch("rx-new", data, "@module:fluxer_renderer/assets/rx-new.js", upsert=True)
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(any(m.startswith("OK   rx-new: asset rx-new") for m in msgs), msgs)
+            engine.apply(root, manifest)
+            target = mdir / "assets" / "rx-new.js"
+            self.assertEqual(target.read_bytes(), data)
+            doc = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+            entry = next(e for e in doc["files"] if e["path"] == "assets/rx-new.js")
+            self.assertEqual(entry["sha256"], hashlib.sha256(data).hexdigest())
+            self.assertEqual(entry["bytes"], len(data))
+            installed = json.loads((mdir / ".installed-files.json").read_text(encoding="utf-8"))
+            self.assertIn("assets/rx-new.js", installed["files"])
+            self.assertIn("already applied", engine.check(root, manifest)[0])
+            engine.rollback(root)
+            self.assertFalse(target.exists())
+            doc = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+            self.assertFalse([e for e in doc["files"] if e["path"] == "assets/rx-new.js"])
+            installed = json.loads((mdir / ".installed-files.json").read_text(encoding="utf-8"))
+            self.assertNotIn("assets/rx-new.js", installed["files"])
+
+        self._with_store(body)
+
+    def test_new_module_file_needs_upsert_flag(self):
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            patch = self._asset_patch("rx-new", b"x\n", "@module:fluxer_renderer/assets/rx-new.js")
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(any(m.startswith("FAIL rx-new:") and "upsert" in m for m in msgs), msgs)
+            with self.assertRaises(RuntimeError):
+                engine.apply(root, manifest)
+            self.assertFalse((mdir / "assets" / "rx-new.js").exists())
+
+        self._with_store(body)
+
+    def test_asset_replaces_declared_module_file_and_rollback_restores_bytes(self):
+        if not self._node_runnable():
+            self.skipTest("node not available")
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            data = b"// new asset\n"
+            patch = self._asset_patch("rx-old", data, "@module:fluxer_renderer/assets/old.js")
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(any(m.startswith("OK   rx-old:") and "replaces existing file" in m for m in msgs), msgs)
+            engine.apply(root, manifest)
+            target = mdir / "assets" / "old.js"
+            self.assertEqual(target.read_bytes(), data)
+            doc = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(doc["files"]), 1)
+            entry = doc["files"][0]
+            self.assertEqual(entry["sha256"], hashlib.sha256(data).hexdigest())
+            engine.rollback(root)
+            self.assertEqual(target.read_bytes(), b"// old asset\n")
+            doc = json.loads((mdir / "module.json").read_text(encoding="utf-8"))
+            self.assertEqual(doc["files"][0]["sha256"], hashlib.sha256(b"// old asset\n").hexdigest())
+
+        self._with_store(body)
+
+    def test_asset_into_app_root_installs_and_rolls_back(self):
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            data = b"root payload\n"
+            patch = self._asset_patch("rx-root", data, "assets/rx-root.txt")
+            manifest = self._manifest(root, [patch])
+            engine.apply(root, manifest)
+            target = root / "assets" / "rx-root.txt"
+            self.assertEqual(target.read_bytes(), data)
+            engine.rollback(root)
+            self.assertFalse(target.exists())
+
+        self._with_store(body)
+
+    def test_asset_payload_hash_mismatch_is_reported(self):
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            patch = self._asset_patch("rx-bad", b"good\n", "@module:fluxer_renderer/assets/rx-bad.js", upsert=True)
+            patch["sha256"] = "0" * 64
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(any(m.startswith("FAIL rx-bad:") and "payload hash mismatch" in m for m in msgs), msgs)
+            with self.assertRaises(RuntimeError):
+                engine.apply(root, manifest)
+
+        self._with_store(body)
+
+
 class DeveloperFlagTests(unittest.TestCase):
     """GPU selection and encode/decode flags must reach the generated launchers."""
 
