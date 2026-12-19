@@ -22,6 +22,32 @@ The launcher remembers the validated location per Windows user in
 
 See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
 
+A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), why `apply` refuses on build mismatch, slim build options (menus 5-7), garbage collection (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
+
+### GPU selection and developer flags
+
+Menu option `9` toggles between **Hardware GPU (discrete)** and **iGPU
+(integrated)**. The choice is stored in `%LOCALAPPDATA%\FluxerPatchBridge\gpu.txt`
+and written into both generated launcher `.bat` files the next time you apply:
+
+| Choice | Chromium switch added to the launchers |
+|---|---|
+| Hardware GPU (default) | `--force_high_performance_gpu` |
+| iGPU (integrated) | `--force_low_power_gpu` |
+
+The same flags work on the command line, before the action:
+
+```text
+Run-Fluxer-Bridge.bat --igpu apply "C:\Path\To\Fluxer"
+Run-Fluxer-Bridge.bat --hardware-gpu apply "C:\Path\To\Fluxer"
+```
+
+`--encode` adds `--enable-features=AcceleratedVideoEncoder` and `--decode` adds
+`--enable-accelerated-video-decode` to the launcher arguments. Windows Chromium
+already enables hardware video encode/decode by default, so these switches are
+only needed on builds that gate them. On the CLI the same flags exist on
+`check` and `apply` (`--igpu`, `--hardware-gpu`, `--encode`, `--decode`).
+
 The manifest contains Fluxer-specific, hash-pinned optimizations. Vencord and
 OpenAsar patch Discord, while Fluxer has a different runtime, so their patches
 cannot be copied directly.
