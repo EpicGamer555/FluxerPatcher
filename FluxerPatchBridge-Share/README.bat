@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.3.1"
+set "VERSION=0.3.2"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -83,7 +83,7 @@ echo What happens next:
 echo   - The launcher looks for Python 3. If it is missing, it asks
 echo     whether to install it automatically with winget. Press Y
 echo     for yes or N to quit.
-echo   - You get a small menu with options 1 through 7 and Q.
+echo   - You get a small menu with options 1 through 9 and Q.
 echo.
 echo Press any key to continue...
 pause >nul
@@ -124,7 +124,22 @@ echo   4 - Roll back the last apply. Restores the backups.
 echo   5 - Slim build preview (OpenAsar-style). No changes.
 echo   6 - Slim build install. Replaces app.asar. Close Fluxer first!
 echo   7 - Restore the original app.asar from the slim backup.
+echo   8 - Garbage collection. Prunes patch backups older than 30 days.
+echo   9 - Toggle GPU (iGPU/Hardware). Saves your GPU choice; run 3
+echo       (apply) after toggling to rewrite the launcher .bat files.
 echo   Q - Quit. No changes.
+echo.
+echo GPU selection (option 9):
+echo   Hardware GPU (default) starts Fluxer with Chromium's
+echo     --force_high_performance_gpu  (discrete RTX card).
+echo   iGPU starts Fluxer with Chromium's
+echo     --force_low_power_gpu         (integrated GPU).
+echo   The choice is saved in %%LOCALAPPDATA%%\FluxerPatchBridge\gpu.txt.
+echo   Developer flags also work from the command line:
+echo     Run-Fluxer-Bridge.bat --igpu apply "C:\Path\To\Fluxer"
+echo     Run-Fluxer-Bridge.bat --hardware-gpu --encode --decode apply "..."
+echo   --encode adds --enable-features=AcceleratedVideoEncoder and
+echo   --decode adds --enable-accelerated-video-decode to the launchers.
 echo.
 echo Rule of thumb: 1, read the output, 2, read it again, then 3.
 echo.
@@ -170,6 +185,14 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.3.2 fix - menu option 3 closed the window instead of applying
+echo (it jumped to a missing label). The GPU/iGPU toggle is back as menu
+echo option 9 and now really works: your choice is saved in
+echo %%LOCALAPPDATA%%\FluxerPatchBridge\gpu.txt and written into both
+echo generated launcher .bat files the next time you apply.
+echo   Hardware GPU (default) -> --force_high_performance_gpu
+echo   iGPU (integrated)      -> --force_low_power_gpu
 echo.
 echo 0.3.1 fix - Fluxer refreshed its renderer module and renamed the
 echo files the patches pin to. The bridge now matches patches by a

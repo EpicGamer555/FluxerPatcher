@@ -557,3 +557,101 @@ class RealManifestChainContinuityTests(unittest.TestCase):
                     self.assertIn(state, _patch_pre_states(patch))
                     self.assertIsNotNone(patch.post_sha256, "chain member lacks post_sha256")
                     state = patch.post_sha256
+
+
+class DeveloperFlagTests(unittest.TestCase):
+    """GPU selection and encode/decode flags must reach the generated launchers."""
+
+    def _manifest(self, root):
+        from fluxer_patch_bridge import engine
+
+        exe = root / "Fluxer.exe"
+        exe.write_bytes(b"exe")
+        manifest = root / "m.json"
+        manifest.write_text(json.dumps({
+            "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                "id": "launcher", "source": "test", "target": "Fluxer.exe",
+                "sha256": engine.sha256(exe), "kind": "launcher",
+                "output": "Launch.bat", "arguments": ["--flag"],
+            }],
+        }), encoding="utf-8")
+        return manifest
+
+    def test_parse_developer_flags_defaults(self):
+        from types import SimpleNamespace
+        from fluxer_patch_bridge.engine import parse_developer_flags
+
+        blank = parse_developer_flags(SimpleNamespace(igpu=False, hardware_gpu=False, encode=False, decode=False))
+        self.assertEqual(blank, {"igpu": False, "hardware_gpu": True, "encode": False, "decode": False})
+        igpu = parse_developer_flags(SimpleNamespace(igpu=True, hardware_gpu=False, encode=True, decode=True))
+        self.assertEqual(igpu, {"igpu": True, "hardware_gpu": False, "encode": True, "decode": True})
+        # --hardware-gpu wins when both selection flags are passed
+        both = parse_developer_flags(SimpleNamespace(igpu=True, hardware_gpu=True, encode=False, decode=False))
+        self.assertEqual(both, {"igpu": False, "hardware_gpu": True, "encode": False, "decode": False})
+
+    def test_launcher_gets_gpu_and_codec_switches(self):
+        from fluxer_patch_bridge import engine
+
+        cases = [
+            ({"igpu": False, "hardware_gpu": True, "encode": False, "decode": False},
+             ["--force_high_performance_gpu"]),
+            ({"igpu": True, "hardware_gpu": False, "encode": True, "decode": True},
+             ["--force_low_power_gpu", "--enable-features=AcceleratedVideoEncoder",
+              "--enable-accelerated-video-decode"]),
+        ]
+        for flags, expected in cases:
+            with self.subTest(flags=flags), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                manifest = self._manifest(root)
+                engine.apply(root, manifest, flags=flags)
+                line = (root / "Launch.bat").read_text(encoding="utf-8").splitlines()[-1]
+                for switch in expected:
+                    self.assertIn(switch, line)
+                if flags["igpu"]:
+                    self.assertNotIn("--force_high_performance_gpu", line)
+                else:
+                    self.assertNotIn("--force_low_power_gpu", line)
+                # check() reports the switches that will be added, without changing files
+                messages = engine.check(root, manifest, flags)
+                self.assertTrue(any("[adds " in m for m in messages), messages)
+
+    def test_dry_run_reports_launcher_flags(self):
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            manifest = self._manifest(root)
+            flags = {"igpu": True, "hardware_gpu": False, "encode": False, "decode": False}
+            output = engine.apply(root, manifest, dry_run=True, flags=flags)
+            self.assertEqual(output[-2], "LAUNCHER FLAGS: --force_low_power_gpu")
+            self.assertEqual(output[-1], "DRY RUN: no files changed")
+
+
+class LauncherBatTests(unittest.TestCase):
+    """The shipped Run-Fluxer-Bridge.bat must be internally consistent."""
+
+    def _bats(self):
+        root = Path(__file__).resolve().parents[1]
+        return [p for p in (root / "Run-Fluxer-Bridge.bat",
+                            root / "FluxerPatchBridge-Share" / "Run-Fluxer-Bridge.bat") if p.is_file()]
+
+    def test_every_goto_target_has_a_label(self):
+        import re
+
+        for bat in self._bats():
+            text = bat.read_text(encoding="utf-8", errors="replace")
+            labels = {line.strip()[1:].lower() for line in text.splitlines() if line.strip().startswith(":")}
+            targets = {m.group(1).lower() for m in re.finditer(r"(?i)\bgoto\s+:?([A-Za-z0-9_]+)", text)}
+            self.assertEqual(sorted(targets - labels), [], f"{bat}: goto targets without labels")
+
+    def test_menu_exposes_gpu_toggle_and_quit(self):
+        for bat in self._bats():
+            text = bat.read_text(encoding="utf-8", errors="replace")
+            self.assertIn("echo [9] Toggle GPU", text)
+            self.assertIn(":gpu_toggle", text)
+            self.assertIn(":apply", text)
+            self.assertIn("choice /c 123456789Q", text)
+            self.assertIn("if errorlevel 10 goto :quit", text)
+            self.assertIn("if errorlevel 3 goto :apply", text)
+            self.assertNotIn("goto :apply_gpu", text)
+

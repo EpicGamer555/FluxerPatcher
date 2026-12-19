@@ -3,14 +3,25 @@ setlocal EnableExtensions EnableDelayedExpansion
 cd /d "%~dp0"
 set "CONFIG_DIR=%LOCALAPPDATA%\FluxerPatchBridge"
 set "CONFIG_FILE=%CONFIG_DIR%\config.txt"
+set "GPU_FILE=%CONFIG_DIR%\gpu.txt"
 set "MANIFEST=%~dp0patches\manifest.json"
 if not exist "!MANIFEST!" (
     echo Internal error: manifest not found at !MANIFEST!
     pause
     exit /b 1
 )
+rem Saved GPU selection: hardware (default) or igpu.
+set "GPU_MODE=hardware"
+if exist "%GPU_FILE%" for /f "usebackq delims=" %%I in ("%GPU_FILE%") do set "GPU_MODE=%%I"
+if /i "%GPU_MODE%"=="igpu" goto :gpu_mode_ok
+set "GPU_MODE=hardware"
+:gpu_mode_ok
+set "GPU_LABEL=Hardware GPU (discrete)"
+if /i "%GPU_MODE%"=="igpu" set "GPU_LABEL=iGPU (integrated)"
 set "PYTHON="
 set "PY_ARGS="
+set "DEV_FLAGS="
+set "GPU_FLAG="
 
 where py >nul 2>&1
 if not errorlevel 1 (
@@ -23,12 +34,39 @@ if not defined PYTHON (
 )
 if not defined PYTHON goto :install_python
 
-REM Developer flags for GPU selection and encoding/decoding support
-REM These flags must work well for igpu/hardware gpu selection and work with encoding/decoding
-if /i "%~1"=="--igpu" set "PY_ARGS=--igpu %PY_ARGS%" && shift
-if /i "%~1"=="--hardware-gpu" set "PY_ARGS=--hardware-gpu %PY_ARGS%" && shift
-if /i "%~1"=="--encode" set "PY_ARGS=--encode %PY_ARGS%" && shift
-if /i "%~1"=="--decode" set "PY_ARGS=--decode %PY_ARGS%" && shift
+:parse_flags
+if "%~1"=="" goto :flags_done
+if /i "%~1"=="--igpu" (
+    set "DEV_FLAGS=!DEV_FLAGS! --igpu"
+    shift
+    goto :parse_flags
+)
+if /i "%~1"=="--hardware-gpu" (
+    set "DEV_FLAGS=!DEV_FLAGS! --hardware-gpu"
+    shift
+    goto :parse_flags
+)
+if /i "%~1"=="--encode" (
+    set "DEV_FLAGS=!DEV_FLAGS! --encode"
+    shift
+    goto :parse_flags
+)
+if /i "%~1"=="--decode" (
+    set "DEV_FLAGS=!DEV_FLAGS! --decode"
+    shift
+    goto :parse_flags
+)
+
+:flags_done
+rem Saved GPU selection becomes the CLI flag unless the caller passed one.
+set "GPU_FLAG=--hardware-gpu"
+if /i "%GPU_MODE%"=="igpu" set "GPU_FLAG=--igpu"
+if not defined DEV_FLAGS goto :gpu_flag_done
+set "CHECK_DEV=%DEV_FLAGS:--igpu=%"
+if not "%CHECK_DEV%"=="%DEV_FLAGS%" set "GPU_FLAG="
+set "CHECK_DEV=%DEV_FLAGS:--hardware-gpu=%"
+if not "%CHECK_DEV%"=="%DEV_FLAGS%" set "GPU_FLAG="
+:gpu_flag_done
 %PYTHON% %PY_ARGS% --version >nul 2>&1
 if errorlevel 1 goto :install_python
 
@@ -88,14 +126,17 @@ echo [5] Slim build (OpenAsar-style): preview only
 echo [6] Slim build: install slim app.asar - close Fluxer first
 echo [7] Slim build: restore original app.asar
 echo [8] Run garbage collection
-choice /c 12345678Q /n /m "Choose an action: "
-if errorlevel 9 goto :finished
+echo [9] Toggle GPU (iGPU/Hardware) - current: %GPU_LABEL%
+echo [Q] Quit
+choice /c 123456789Q /n /m "Choose an action: "
+if errorlevel 10 goto :quit
+if errorlevel 9 goto :gpu_toggle
 if errorlevel 8 goto :gc_collect
 if errorlevel 7 goto :slim_restore
 if errorlevel 6 goto :slim_install
 if errorlevel 5 goto :slim_dry
 if errorlevel 4 goto :rollback
-if errorlevel 3 goto :apply_gpu
+if errorlevel 3 goto :apply
 if errorlevel 2 goto :dry_run
 if errorlevel 1 goto :check
 
@@ -117,19 +158,19 @@ goto :rollback
 
 :check
 echo Checking compatibility. No files will be changed.
-%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli check --root "%FLUXER_ROOT%" --manifest "patches\manifest.json"
+%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli check --root "%FLUXER_ROOT%" --manifest "patches\manifest.json" %GPU_FLAG% %DEV_FLAGS%
 set "RESULT=%errorlevel%"
 goto :finished
 
 :dry_run
 echo Dry run. No files will be changed.
-%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli apply --root "%FLUXER_ROOT%" --manifest "patches\manifest.json" --dry-run
+%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli apply --root "%FLUXER_ROOT%" --manifest "patches\manifest.json" --dry-run %GPU_FLAG% %DEV_FLAGS%
 set "RESULT=%errorlevel%"
 goto :finished
 
 :apply
 echo Applying reviewed patches and creating a backup...
-%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli apply --root "%FLUXER_ROOT%" --manifest "patches\manifest.json"
+%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli apply --root "%FLUXER_ROOT%" --manifest "patches\manifest.json" %GPU_FLAG% %DEV_FLAGS%
 set "RESULT=%errorlevel%"
 goto :finished
 
@@ -141,13 +182,13 @@ goto :finished
 
 :slim_dry
 echo Slim build preview. No files will be changed.
-%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli openasar --root "%FLUXER_ROOT%" --dry-run
+%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli openasar --root "%FLUXER_ROOT%" --dry-run %GPU_FLAG% %DEV_FLAGS%
 set "RESULT=%errorlevel%"
 goto :finished
 
 :slim_install
 echo Installing slim app.asar (a backup of the original is kept)...
-%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli openasar --root "%FLUXER_ROOT%"
+%PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli openasar --root "%FLUXER_ROOT%" %GPU_FLAG% %DEV_FLAGS%
 set "RESULT=%errorlevel%"
 goto :finished
 
@@ -168,11 +209,36 @@ echo Restoring the original app.asar...
 set "RESULT=%errorlevel%"
 goto :finished
 
+:gpu_toggle
+echo.
+if /i "%GPU_MODE%"=="igpu" goto :gpu_toggle_hardware
+set "GPU_MODE=igpu"
+set "GPU_LABEL=iGPU (integrated)"
+goto :gpu_toggle_save
+:gpu_toggle_hardware
+set "GPU_MODE=hardware"
+set "GPU_LABEL=Hardware GPU (discrete)"
+:gpu_toggle_save
+if not exist "%CONFIG_DIR%" md "%CONFIG_DIR%" >nul 2>&1
+>"%GPU_FILE%" echo %GPU_MODE%
+set "GPU_FLAG=--hardware-gpu"
+if /i "%GPU_MODE%"=="igpu" set "GPU_FLAG=--igpu"
+echo GPU selection saved: %GPU_LABEL%
+echo Run [3] Apply patches to rewrite the launcher .bat files with this GPU setting.
+set "RESULT=0"
+goto :finished
+
 :finished
 echo.
-if errorlevel 1 (echo The operation failed. Read the message above.) else (echo Done.)
+if not "%RESULT%"=="0" (echo The operation failed. Read the message above.) else (echo Done.)
 pause
 exit /b %RESULT%
+
+:quit
+echo.
+echo No changes were made.
+pause
+exit /b 0
 
 :install_python
 echo Python 3 was not found. The script can install it automatically using winget.
@@ -204,11 +270,7 @@ if errorlevel 1 goto :missing_python
 goto :after_python
 
 :after_python
-if /i "%~1"=="check" goto :check_arg
-if /i "%~1"=="dry-run" goto :dry_run_arg
-if /i "%~1"=="apply" goto :apply_arg
-if /i "%~1"=="rollback" goto :rollback_arg
-goto :menu
+goto :parse_flags
 
 :missing_python
 echo Python could not be installed automatically.

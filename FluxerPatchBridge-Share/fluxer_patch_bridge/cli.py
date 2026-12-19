@@ -1,7 +1,7 @@
 import argparse
 from pathlib import Path
 
-from .engine import apply, check, rollback
+from .engine import apply, check, parse_developer_flags, rollback
 from .openasar import install as install_slim, restore as restore_slim
 
 
@@ -66,11 +66,12 @@ def main() -> int:
         help="enable decoding support in slim build",
     )
     args = parser.parse_args()
+    flags = parse_developer_flags(args)
     try:
         if args.command == "check":
-            output = check(args.root, args.manifest)
+            output = check(args.root, args.manifest, flags)
         elif args.command == "apply":
-            output = apply(args.root, args.manifest, args.dry_run)
+            output = apply(args.root, args.manifest, args.dry_run, flags)
         elif args.command == "openasar":
             output = [restore_slim(args.root)] if args.restore else install_slim(args.root, args.dry_run)
         else:

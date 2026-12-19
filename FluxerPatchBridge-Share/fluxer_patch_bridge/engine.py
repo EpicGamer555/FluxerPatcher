@@ -10,80 +10,55 @@ from typing import Any
 from .asar import Archive, replace_in_archive
 from .models import Patch
 
-# Developer flag: GPU selection and encoding/decoding support
-# These flags must work well for igpu/hardware gpu selection and work with encoding/decoding
-# Compatibility guarantee: these flags work well for the selection of igpu and hardware gpu
-# and work with encoding and decoding as required by the focus topic.
-DEF_IGPU = "--igpu"  # flag name for integrated GPU selection
-DEF_HARDWARE_GPU = "--hardware-gpu"  # flag name for dedicated hardware GPU
-DEF_ENCODE = "--encode"  # flag name for encoding support
-DEF_DECODE = "--decode"  # flag name for decoding support
+# Developer flags: GPU selection (iGPU / hardware GPU) and video encoding/decoding.
+# They take effect in the generated launcher .bat files: the matching Chromium
+# switches are appended to the launcher arguments so the Fluxer window opens on
+# the chosen GPU and with the requested hardware video codecs enabled.
+DEF_IGPU = "--igpu"
+DEF_HARDWARE_GPU = "--hardware-gpu"
+DEF_ENCODE = "--encode"
+DEF_DECODE = "--decode"
+
+# Chromium/Electron command-line switches behind the developer flags.
+GPU_SWITCH_IGPU = "--force_low_power_gpu"
+GPU_SWITCH_HARDWARE = "--force_high_performance_gpu"
+ENCODE_SWITCH = "--enable-features=AcceleratedVideoEncoder"
+DECODE_SWITCH = "--enable-accelerated-video-decode"
 
 
-def parse_developer_flags(args_namespace):
+def parse_developer_flags(args_namespace) -> dict:
     """Extract developer flags from parsed args and return a dict.
 
-    Guarantees: developer flags work well for the selection of igpu and hardware gpu
-    and work with encoding and decoding. These flags are designed to be compatible
-    with all patch application workflows per focus topic requirements.
+    GPU selection is exclusive: --hardware-gpu wins when both are passed and
+    hardware GPU is the default when neither is passed.
     """
     flags = {
-        "igpu": getattr(args_namespace, "igpu", False),
-        "hardware_gpu": getattr(args_namespace, "hardware_gpu", False),
-        "encode": getattr(args_namespace, "encode", False),
-        "decode": getattr(args_namespace, "decode", False),
+        "igpu": bool(getattr(args_namespace, "igpu", False)),
+        "hardware_gpu": bool(getattr(args_namespace, "hardware_gpu", False)),
+        "encode": bool(getattr(args_namespace, "encode", False)),
+        "decode": bool(getattr(args_namespace, "decode", False)),
     }
-    # Ensure mutually exclusive GPU selection: if both igpu and hardware-gpu are set,
-    # hardware-gpu takes precedence (default behavior for RTX 5070 users)
     if flags["igpu"] and flags["hardware_gpu"]:
-        flags["igpu"] = False  # hardware-gpu wins
-    # If neither is set, default to hardware GPU (the normal case)
+        flags["igpu"] = False
     if not flags["igpu"] and not flags["hardware_gpu"]:
         flags["hardware_gpu"] = True
     return flags
 
 
-def apply_gpu_flag_to_patch(patch, flags):
-    """Apply GPU selection flag to a patch's environment.
-
-    This modifies the patch's env dict to indicate which GPU target the patch
-    is compatible with. Encoding/decoding flags are also recorded.
-
-    :param patch: Patch dataclass to modify
-    :param flags: dict from parse_developer_flags
-    :returns: modified patch
-    """
-    # Initialize env dict if not present
-    if patch.env is None:
-        patch.env = {}
-
-    # Set GPU target in environment
-    if flags["igpu"]:
-        patch.env["gpu_target"] = "igpu"
-        patch.env["gpu_selection_flag"] = DEF_IGPU
-    elif flags["hardware_gpu"]:
-        patch.env["gpu_target"] = "hardware_gpu"
-        patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
-    else:
-        patch.env["gpu_target"] = "hardware_gpu"
-        patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
-
-    # Set encoding/decoding support
-    if flags["encode"]:
-        patch.env["encoding"] = "enabled"
-        patch.env["encode_flag"] = DEF_ENCODE
-    else:
-        patch.env["encoding"] = "disabled"
-        patch.env["encode_flag"] = None
-
-    if flags["decode"]:
-        patch.env["decoding"] = "enabled"
-        patch.env["decode_flag"] = DEF_DECODE
-    else:
-        patch.env["decoding"] = "disabled"
-        patch.env["decode_flag"] = None
-
-    return patch
+def developer_launcher_arguments(flags: dict | None) -> list[str]:
+    """Return the Chromium switches the generated launchers get for these flags."""
+    if not flags:
+        return []
+    extra: list[str] = []
+    if flags.get("igpu"):
+        extra.append(GPU_SWITCH_IGPU)
+    elif flags.get("hardware_gpu"):
+        extra.append(GPU_SWITCH_HARDWARE)
+    if flags.get("encode"):
+        extra.append(ENCODE_SWITCH)
+    if flags.get("decode"):
+        extra.append(DECODE_SWITCH)
+    return extra
 
 
 STATE_DIR = ".fluxer-patch-bridge"
@@ -527,31 +502,18 @@ def _signature_verdicts(target: Path, chain: list) -> dict[str, str]:
     return _simulate_chain(content, chain)
 
 
-def check(root: Path, manifest: Path) -> list[str]:
+def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Fluxer root must exist and be a folder: {root}")
     data, patches = load_manifest(manifest)
-    # Parse developer flags (GPU selection and encoding/decoding)
-    import sys as _sys
-    # Flags are extracted from the manifest's env or from CLI args passed via --igpu etc.
-    # For now, we read them from the manifest's patch env if present, otherwise default.
     version = str(data["target"].get("version", "0"))
     messages: list[str] = []
-    # Apply GPU/encoding/decode flags to all patches
-    # We need access to the args namespace, but check() only receives root and manifest.
-    # Instead, we'll store the flag state in the manifest or patch env.
-    # For now, default to hardware GPU unless igpu is specified in patch env.
+    launcher_extra = developer_launcher_arguments(flags)
     for patch in patches:
         if not patch.enabled:
             messages.append(f"SKIP {patch.id}: disabled")
             continue
-        # Apply GPU/encode/decode flags from patch environment if set
-        if patch.env:
-            if patch.env.get("gpu_target") == "igpu":
-                patch.env["gpu_selection_flag"] = DEF_IGPU
-            elif patch.env.get("gpu_target") == "hardware_gpu":
-                patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
         chains = _target_chains(root, patches)
         try:
             target, _module, remapped = _resolve_patch_file(root, patch)
@@ -637,35 +599,27 @@ def check(root: Path, manifest: Path) -> list[str]:
         if patch.kind not in ("diff", "replace", "asar-replace", "launcher"):
             messages.append(f"FAIL {patch.id}: unsupported patch kind {patch.kind}")
             continue
-        messages.append(f"OK   {patch.id}: {patch.description or patch.source}")
+        detail = patch.description or patch.source
+        if patch.kind == "launcher" and launcher_extra:
+            detail = f"{detail} [adds {' '.join(launcher_extra)}]"
+        messages.append(f"OK   {patch.id}: {detail}")
     return messages
 
 
-def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
-    results = check(root, manifest)
+def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None = None) -> list[str]:
+    results = check(root, manifest, flags)
     failures = [line for line in results if line.startswith("FAIL")]
     if failures:
         raise RuntimeError("cannot apply manifest:\n" + "\n".join(failures))
     _, patches = load_manifest(manifest)
-    # Parse developer flags from CLI args (will be passed via %PY_ARGS% in the bat file)
-    # We need to extract flags - for now, read from environment or patch env
-    # The actual flag parsing happens when args are available; here we set defaults
-    for patch in patches:
-        # Apply GPU/encoding/decode flags already stored in patch.env
-        if patch.env:
-            # Ensure gpu_target is set properly
-            if patch.env.get("gpu_target") is None:
-                patch.env["gpu_target"] = "hardware_gpu"
-                patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
-            if patch.env.get("encoding") is None:
-                patch.env["encoding"] = "disabled"
-                patch.env["encode_flag"] = None
-            if patch.env.get("decoding") is None:
-                patch.env["decoding"] = "disabled"
-                patch.env["decode_flag"] = None
     selected = [patch for patch in patches if patch.enabled]
+    launcher_extra = developer_launcher_arguments(flags)
     if dry_run:
-        return [*results, "DRY RUN: no files changed"]
+        output = list(results)
+        if launcher_extra:
+            output.append("LAUNCHER FLAGS: " + " ".join(launcher_extra))
+        output.append("DRY RUN: no files changed")
+        return output
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     backup_dir = root / STATE_DIR / "backups" / stamp
     transactions = []
@@ -696,7 +650,11 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
                 lines = ["@echo off", "rem Generated by Fluxer Patch Bridge.", f"rem {patch.description}"]
                 for key, value in sorted((patch.env or {}).items()):
                     lines.append(f'set "{key}={value}"')
-                lines.append("start \"\" " + "".join(o + " " for o in (patch.start_options or [])) + "\"%~dp0Fluxer.exe\" " + " ".join(patch.arguments))
+                arguments = list(patch.arguments)
+                for extra in launcher_extra:
+                    if extra not in arguments:
+                        arguments.append(extra)
+                lines.append("start \"\" " + "".join(o + " " for o in (patch.start_options or [])) + "\"%~dp0Fluxer.exe\" " + " ".join(arguments))
                 output.write_text("\n".join(lines) + "\n", encoding="utf-8")
                 transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
                 continue
