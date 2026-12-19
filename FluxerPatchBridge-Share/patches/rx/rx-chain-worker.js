@@ -3,6 +3,7 @@
 // One worker serves every participant track: ORT sessions are shared, each track id owns one StreamChain.
 // Protocol:
 //   main -> worker : {t:'init', urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
+//                    {t:'stages', stages:{dfn,gtcrn,dtln}}   (booleans; takes effect on the next block)
 //                    {t:'attach', id, port:<MessagePort>}   (worklet <-> worker direct channel, no main-thread hop)
 //                    {t:'in', id, q, buf:Float32Array|ArrayBuffer(B*128 float32)}   {t:'kill', id}
 //   worker -> main : {t:'ready', initMs}   {t:'error', id, message}
@@ -10,6 +11,7 @@
 //                    out {t:'out', id, q, buf:Float32Array(B*128)}   {t:'error', id, message}
 var urls = null, ort = null, C = null, sessions = null, dfnInit = null, ready = false;
 var chains = new Map(); // id -> { ch: StreamChain }
+var stages = { dfn: true, gtcrn: true, dtln: true }; // which neural stages run (shared by every track)
 var queue = Promise.resolve();
 
 function enqueue(fn, replyPort, id) {
@@ -24,7 +26,8 @@ function enqueue(fn, replyPort, id) {
 self.onmessage = function (ev) {
   var d = (ev && ev.data) || {};
   var id = d.id == null ? null : d.id;
-  if (d.t === 'init') enqueue(function () { return init(d); }, null, null);
+  if (d.t === 'stages') { stages = { dfn: !d.stages || d.stages.dfn !== false, gtcrn: !d.stages || d.stages.gtcrn !== false, dtln: !d.stages || d.stages.dtln !== false }; return; }
+  if (d.t === 'init') enqueue(function () { if (d.stages) stages = { dfn: d.stages.dfn !== false, gtcrn: d.stages.gtcrn !== false, dtln: d.stages.dtln !== false }; return init(d); }, null, null);
   else if (d.t === 'in') enqueue(function () { return runBlock(d, null); }, null, id);
   else if (d.t === 'kill') enqueue(function () { chains.delete(d.id); return null; }, null, id);
   else if (d.t === 'attach') {
@@ -104,6 +107,7 @@ async function runBlock(d, port) {
     ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }) };
     chains.set(d.id, ent);
   }
+  ent.ch.setStages(stages);
   var x = new Float32Array(d.buf);
   var y = await ent.ch.push(x);
   var out = { t: 'out', id: d.id, q: d.q, buf: y };

@@ -724,10 +724,18 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
 
   // -------- full streaming chain --------
   // sessions: { dfn, gtcrn, dtln1, dtln2, dfnStates? }
-  function StreamChain(ort, sessions) {
+  // opts.stages = { dfn, gtcrn, dtln } booleans (default all on). A disabled stage is bypassed
+  // with rate-aware routing: DFN3 is 48k, GTCRN/DTLN are 16k, output is 48k. Disabling GTCRN
+  // keeps the 16k hop (down -> DTLN -> up); disabling both 16k stages passes 48k straight
+  // through (no resamplers run). Re-enabling a stage restarts it from a clean state and the
+  // resamplers are reset because the rate path may have changed.
+  function StreamChain(ort, sessions, opts) {
+    this.ort = ort; this.sessions = sessions;
+    this.stages = { dfn: true, gtcrn: true, dtln: true };
     this.dfn = new DfnModel(ort, sessions.dfn, sessions.dfnStates || null);
     this.gtc = new GtcrnStream(ort, sessions.gtcrn);
     this.dtln = new DtlnStream(ort, sessions.dtln1, sessions.dtln2);
+    if (opts && opts.stages) this.setStages(opts.stages);
     this.down = new Down3();
     this.up = new Up3();
     this.dfnBuf = new Float32Array(NFFT);
@@ -736,6 +744,17 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     this.outHead = 0;
     this.stats = { underruns: 0, produced: 0, returned: 0 };
   }
+  StreamChain.prototype.setStages = function (st) {
+    if (!st) return;
+    var s = this.sessions, cur = this.stages;
+    var nd = st.dfn !== false, ng = st.gtcrn !== false, nt = st.dtln !== false;
+    var changed = nd !== cur.dfn || ng !== cur.gtcrn || nt !== cur.dtln;
+    if (nd && !cur.dfn) this.dfn = new DfnModel(this.ort, s.dfn, s.dfnStates || null);
+    if (ng && !cur.gtcrn) this.gtc = new GtcrnStream(this.ort, s.gtcrn);
+    if (nt && !cur.dtln) this.dtln = new DtlnStream(this.ort, s.dtln1, s.dtln2);
+    cur.dfn = nd; cur.gtcrn = ng; cur.dtln = nt;
+    if (changed) { this.down = new Down3(); this.up = new Up3(); }
+  };
   StreamChain.prototype._emit = function (a) {
     if (!a || !a.length) return;
     var tail = this.outq.length - this.outHead;
@@ -746,13 +765,15 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     this.stats.produced += a.length;
   };
   StreamChain.prototype._dfnFrame = async function () {
-    var frame = await this.dfn.process(this.dfnBuf);
+    var st = this.stages;
+    var frame = st.dfn ? await this.dfn.process(this.dfnBuf) : Float32Array.from(this.dfnBuf);
     this.dfnFill = 0;
+    if (!st.gtcrn && !st.dtln) { this._emit(frame); return; }  // 48k passthrough, no resamplers
     var d = this.down.push(frame);
     if (!d.length) return;
-    var g = await this.gtc.push(d);
+    var g = st.gtcrn ? await this.gtc.push(d) : d;
     if (!g || !g.length) return;
-    var t = await this.dtln.push(g);
+    var t = st.dtln ? await this.dtln.push(g) : g;
     if (!t || !t.length) return;
     var u = this.up.push(t);
     this._emit(u);
