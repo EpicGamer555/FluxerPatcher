@@ -119,15 +119,40 @@ def _shim_installed_bytes() -> dict[str, bytes]:
     return out
 
 
+def _slim_state(root: Path) -> dict[str, Any]:
+    path = _state_path(root)
+    if not path.is_file():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def _installed_slim_state(root: Path) -> tuple[dict[str, Any], str]:
+    """Return (state, app.asar sha256) when the installed app.asar IS the slim archive."""
+    target = root / "resources" / "app.asar"
+    if not target.is_file():
+        return {}, ""
+    state = _slim_state(root)
+    current = sha256_file(target)
+    if state.get("slim_sha256") and current == state["slim_sha256"]:
+        return state, current
+    return {}, current
+
+
 class Plan:
-    def __init__(self, root: Path) -> None:
+    def __init__(self, root: Path, source: Path | None = None) -> None:
         self.root = root
         self.resources = root / "resources"
         self.asar_path = self.resources / "app.asar"
+        # ``source`` lets a preview read the backed-up original while the slim
+        # archive is the one installed at asar_path.
+        self.source_path = Path(source) if source is not None else self.asar_path
         self.unpacked_dir = self.resources / "app.asar.unpacked"
-        self.archive = Archive.read(self.asar_path)
-        self.original_size = self.asar_path.stat().st_size
-        self.original_sha = sha256_file(self.asar_path)
+        self.archive = Archive.read(self.source_path)
+        self.original_size = self.source_path.stat().st_size
+        self.original_sha = sha256_file(self.source_path)
         self.version = ""
         self.required: dict[str, dict[str, Any]] = {}
         self.kept: list[str] = []
@@ -344,11 +369,11 @@ class Plan:
         return lines
 
 
-def plan(root: Path) -> Plan:
+def plan(root: Path, source: Path | None = None) -> Plan:
     root = Path(root).resolve()
     if not (root / "resources" / "app.asar").is_file():
         raise ValueError(f"not a Fluxer install (resources/app.asar missing): {root}")
-    result = Plan(root)
+    result = Plan(root, source)
     result.analyse()
     result.assemble()
     return result
@@ -373,6 +398,28 @@ def _state_path(root: Path) -> Path:
 
 def install(root: Path, dry_run: bool = False) -> list[str]:
     root = Path(root).resolve()
+    installed, current_sha = _installed_slim_state(root)
+    if installed:
+        slim_note = (
+            f"slim app.asar is ALREADY installed ({installed.get('slim_size', 0):,} bytes, "
+            f"sha256 {current_sha[:16]}…; original {installed.get('original_size', 0):,} bytes "
+            f"is backed up at {installed.get('backup', '')})"
+        )
+        if not dry_run:
+            return [
+                slim_note,
+                "nothing to do - use [7] / openasar --restore to put the original app.asar back",
+            ]
+        backup = root / installed.get("backup", "")
+        if not installed.get("backup") or not backup.is_file():
+            raise RuntimeError(
+                f"{slim_note}, but its backup of the original is missing: {installed.get('backup', '')}"
+            )
+        result = plan(root, source=backup)
+        lines = [slim_note + " — preview below compares the backed-up original with the slim rebuild"]
+        lines.extend(result.summary())
+        lines.append("DRY RUN: no files changed")
+        return lines
     result = plan(root)
     lines = result.summary()
     if result.tracking:

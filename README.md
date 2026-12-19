@@ -149,14 +149,17 @@ What `openasar` does to Fluxer `2026.1213.22759` (pinned in
   telemetry), so there is nothing to delete inside the asar for that bullet.
 
 Result for `2026.1213.22759`: `app.asar` shrinks from 15,159,590 bytes to
-3,340,564 bytes (22.0%; packed `node_modules` 10.8 MB -> 0.25 MB, 2.3% of
+3,340,489 bytes (22.04%; packed `node_modules` 10.8 MB -> 0.25 MB, 2.3% of
 original). The remaining size is Fluxer's own bundled `dist` JavaScript and
 splash fonts, which cannot be replaced by 36-50 KB vanilla code without
 rewriting Fluxer itself.
 
 Install replaces `app.asar` atomically after copying the original to
 `.fluxer-patch-bridge/backups/openasar-<timestamp>/app.asar`; `--restore`
-puts the original back (it refuses if the archive changed since). Close
+puts the original back (it refuses if the archive changed since). If the slim
+archive is already installed, menu `[6]` / `openasar` reports `slim app.asar
+is ALREADY installed ... nothing to do` and changes nothing, and `[5]` preview
+compares the backed-up original with a fresh rebuild. Close
 Fluxer before installing, and run `_verify/slim_verify.py <current_dir>` to
 check integrity, reachability of every runtime specifier, and orphaned
 unpacked native addons.

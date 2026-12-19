@@ -124,6 +124,28 @@ class OpenAsarPlanTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             openasar.plan(self.root)
 
+    def test_install_when_already_slim_is_a_clear_noop_and_preview_uses_backup(self):
+        original = (self.root / "resources" / "app.asar").read_bytes()
+        openasar.install(self.root)
+        slim_bytes = (self.root / "resources" / "app.asar").read_bytes()
+        backups_dir = self.root / ".fluxer-patch-bridge" / "backups"
+        self.assertEqual(len(list(backups_dir.iterdir())), 1)
+
+        lines = openasar.install(self.root)
+        self.assertTrue(lines[0].startswith("slim app.asar is ALREADY installed"), lines)
+        self.assertIn("nothing to do", lines[1])
+        self.assertEqual((self.root / "resources" / "app.asar").read_bytes(), slim_bytes)
+        self.assertEqual(len(list(backups_dir.iterdir())), 1)  # no second backup
+
+        preview = openasar.install(self.root, dry_run=True)
+        self.assertTrue(preview[0].startswith("slim app.asar is ALREADY installed"), preview)
+        self.assertTrue(any("app.asar size:" in line for line in preview), preview)
+        self.assertEqual(preview[-1], "DRY RUN: no files changed")
+        self.assertEqual((self.root / "resources" / "app.asar").read_bytes(), slim_bytes)
+
+        self.assertTrue(openasar.restore(self.root).startswith("RESTORED"))
+        self.assertEqual((self.root / "resources" / "app.asar").read_bytes(), original)
+
     def test_restore_without_state_fails(self):
         with self.assertRaises(RuntimeError):
             openasar.restore(self.root)
