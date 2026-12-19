@@ -128,6 +128,76 @@ class NewEngineFeatureTests(unittest.TestCase):
             self.assertFalse((root / "Launch.bat").exists())
 
 
+class SignatureRemapTests(unittest.TestCase):
+    """Renderer updates rename content-hashed chunks; the signature field must
+    re-resolve the patch onto the new file so check/apply keep working."""
+
+    def _make_store(self, tmp, chunk_name, content):
+        import json
+        from pathlib import Path
+        base = Path(tmp) / "modules"
+        committed = "c" * 64
+        module = base / "store" / "fluxer_renderer" / committed
+        (module / "assets").mkdir(parents=True)
+        (module / "assets" / chunk_name).write_text(content, encoding="utf-8")
+        (module / ".installed-files.json").write_text(json.dumps({"files": {}}), encoding="utf-8")
+        (module / "module.json").write_text(json.dumps(
+            {"module": "fluxer_renderer", "files": [
+                {"path": f"assets/{chunk_name}", "sha256": hashlib.sha256(content.encode()).hexdigest(),
+                 "bytes": len(content)}]}), encoding="utf-8")
+        (base / "state.json").write_text(
+            json.dumps({"committed": {"fluxer_renderer": committed}, "staged": {}}),
+            encoding="utf-8",
+        )
+        return base, module
+
+    def _manifest(self, root, pinned_chunk, signature, content):
+        import hashlib
+        import json
+        manifest = root / "m.json"
+        manifest.write_text(json.dumps({
+            "schema": 1,
+            "target": {"name": "fluxer", "version": "1"},
+            "patches": [{
+                "id": "sig-remap", "source": "test",
+                "target": f"@module:fluxer_renderer/assets/{pinned_chunk}",
+                "sha256": "0" * 64, "kind": "replace",
+                "old": "value=1", "new": "value=42", "old_count": 1,
+                "signature": signature,
+            }],
+        }), encoding="utf-8")
+        return manifest
+
+    def test_renamed_chunk_is_found_by_signature(self):
+        from fluxer_patch_bridge import engine
+
+        content = "value=1;unique_signature_token;value=2;"
+        with tempfile.TemporaryDirectory() as tmp:
+            base, module = self._make_store(tmp, "newchunk.js", content)
+            root = Path(tmp) / "app"
+            root.mkdir()
+            manifest = self._manifest(root, "oldchunk.js", "unique_signature_token", content)
+
+            orig_modules_root = engine._modules_root
+            engine._modules_root = lambda: base
+            try:
+                messages = engine.check(root, manifest)
+                self.assertTrue(
+                    any(m.startswith("OK   sig-remap: signature remap") for m in messages),
+                    messages,
+                )
+                self.assertFalse(any(m.startswith("FAIL") for m in messages), messages)
+
+                engine.apply(root, manifest)
+                patched = (module / "assets" / "newchunk.js").read_text(encoding="utf-8")
+                self.assertIn("value=42", patched)
+                engine.rollback(root)
+                restored = (module / "assets" / "newchunk.js").read_text(encoding="utf-8")
+                self.assertEqual(restored, content)
+            finally:
+                engine._modules_root = orig_modules_root
+
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.3"
+set "VERSION=0.3.1"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -170,6 +170,12 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.3.1 fix - Fluxer refreshed its renderer module and renamed the
+echo files the patches pin to. The bridge now matches patches by a
+echo content signature and re-resolves the new file names, so check,
+echo dry run and apply work again after renderer updates. Pinned
+echo hashes were refreshed for the 2026.1213.22759 renderer build.
 echo.
 echo 0.2 highlight - receive noise suppression is now configurable
 echo inside Fluxer:

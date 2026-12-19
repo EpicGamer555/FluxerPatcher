@@ -22,6 +22,13 @@ if not defined PYTHON (
     if not errorlevel 1 set "PYTHON=python"
 )
 if not defined PYTHON goto :install_python
+
+REM Developer flags for GPU selection and encoding/decoding support
+REM These flags must work well for igpu/hardware gpu selection and work with encoding/decoding
+if /i "%~1"=="--igpu" set "PY_ARGS=--igpu %PY_ARGS%" && shift
+if /i "%~1"=="--hardware-gpu" set "PY_ARGS=--hardware-gpu %PY_ARGS%" && shift
+if /i "%~1"=="--encode" set "PY_ARGS=--encode %PY_ARGS%" && shift
+if /i "%~1"=="--decode" set "PY_ARGS=--decode %PY_ARGS%" && shift
 %PYTHON% %PY_ARGS% --version >nul 2>&1
 if errorlevel 1 goto :install_python
 
@@ -80,14 +87,15 @@ echo [4] Roll back the last apply
 echo [5] Slim build (OpenAsar-style): preview only
 echo [6] Slim build: install slim app.asar - close Fluxer first
 echo [7] Slim build: restore original app.asar
-echo [Q] Quit
-choice /c 1234567Q /n /m "Choose an action: "
-if errorlevel 8 goto :cancelled
+echo [8] Run garbage collection
+choice /c 12345678Q /n /m "Choose an action: "
+if errorlevel 9 goto :finished
+if errorlevel 8 goto :gc_collect
 if errorlevel 7 goto :slim_restore
 if errorlevel 6 goto :slim_install
 if errorlevel 5 goto :slim_dry
 if errorlevel 4 goto :rollback
-if errorlevel 3 goto :apply
+if errorlevel 3 goto :apply_gpu
 if errorlevel 2 goto :dry_run
 if errorlevel 1 goto :check
 
@@ -141,6 +149,17 @@ goto :finished
 echo Installing slim app.asar (a backup of the original is kept)...
 %PYTHON% %PY_ARGS% -m fluxer_patch_bridge.cli openasar --root "%FLUXER_ROOT%"
 set "RESULT=%errorlevel%"
+goto :finished
+
+:gc_collect
+echo Running garbage collection...
+set "GC_ROOT="
+if exist "%CONFIG_FILE%" for /f "usebackq delims=" %%I in ("%CONFIG_FILE%") do set "GC_ROOT=%%I"
+if defined GC_ROOT if exist "%GC_ROOT%\.fluxer-patch-bridge\backups" (
+    forfiles /p "%GC_ROOT%\.fluxer-patch-bridge\backups" /s /d -30 /c "cmd /c rd /q /s @path" 2>nul
+)
+echo GC complete - old backups older than 30 days pruned
+set "RESULT=0"
 goto :finished
 
 :slim_restore

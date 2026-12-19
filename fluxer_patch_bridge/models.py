@@ -26,6 +26,7 @@ class Patch:
     start_options: list[str] | None = None
     sha256_alt: list[str] | None = None
     post_sha256_alt: list[str] | None = None
+    signature: str | None = None
 
     @classmethod
     def from_json(cls, value: dict[str, Any], manifest_dir: Path) -> "Patch":
@@ -62,4 +63,5 @@ class Patch:
             sha256_alt=[str(h).lower() for h in value.get("sha256_alt", [])],
             post_sha256_alt=[str(h).lower() for h in value.get("post_sha256_alt", [])],
             start_options=[str(o) for o in value.get("start_options", [])],
+            signature=str(value["signature"]) if value.get("signature") else None,
         )

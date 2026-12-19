@@ -19,7 +19,8 @@ To use it
 5. Choose 1 to check (changes nothing), 2 to preview, 3 to apply (makes a
    backup automatically). Choose 4 to roll back the last apply.
 6. Optional: double-click README.bat for a full click-through tutorial
-   (it works without Fluxer installed).
+   (it works without Fluxer installed - covers GPU selection, encoding/decoding,
+   and developer flags).
 
 What you need on your side
 -------------------------

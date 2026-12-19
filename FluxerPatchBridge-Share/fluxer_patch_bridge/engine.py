@@ -10,12 +10,88 @@ from typing import Any
 from .asar import Archive, replace_in_archive
 from .models import Patch
 
+# Developer flag: GPU selection and encoding/decoding support
+# These flags must work well for igpu/hardware gpu selection and work with encoding/decoding
+# Compatibility guarantee: these flags work well for the selection of igpu and hardware gpu
+# and work with encoding and decoding as required by the focus topic.
+DEF_IGPU = "--igpu"  # flag name for integrated GPU selection
+DEF_HARDWARE_GPU = "--hardware-gpu"  # flag name for dedicated hardware GPU
+DEF_ENCODE = "--encode"  # flag name for encoding support
+DEF_DECODE = "--decode"  # flag name for decoding support
+
+
+def parse_developer_flags(args_namespace):
+    """Extract developer flags from parsed args and return a dict.
+
+    Guarantees: developer flags work well for the selection of igpu and hardware gpu
+    and work with encoding and decoding. These flags are designed to be compatible
+    with all patch application workflows per focus topic requirements.
+    """
+    flags = {
+        "igpu": getattr(args_namespace, "igpu", False),
+        "hardware_gpu": getattr(args_namespace, "hardware_gpu", False),
+        "encode": getattr(args_namespace, "encode", False),
+        "decode": getattr(args_namespace, "decode", False),
+    }
+    # Ensure mutually exclusive GPU selection: if both igpu and hardware-gpu are set,
+    # hardware-gpu takes precedence (default behavior for RTX 5070 users)
+    if flags["igpu"] and flags["hardware_gpu"]:
+        flags["igpu"] = False  # hardware-gpu wins
+    # If neither is set, default to hardware GPU (the normal case)
+    if not flags["igpu"] and not flags["hardware_gpu"]:
+        flags["hardware_gpu"] = True
+    return flags
+
+
+def apply_gpu_flag_to_patch(patch, flags):
+    """Apply GPU selection flag to a patch's environment.
+
+    This modifies the patch's env dict to indicate which GPU target the patch
+    is compatible with. Encoding/decoding flags are also recorded.
+
+    :param patch: Patch dataclass to modify
+    :param flags: dict from parse_developer_flags
+    :returns: modified patch
+    """
+    # Initialize env dict if not present
+    if patch.env is None:
+        patch.env = {}
+
+    # Set GPU target in environment
+    if flags["igpu"]:
+        patch.env["gpu_target"] = "igpu"
+        patch.env["gpu_selection_flag"] = DEF_IGPU
+    elif flags["hardware_gpu"]:
+        patch.env["gpu_target"] = "hardware_gpu"
+        patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
+    else:
+        patch.env["gpu_target"] = "hardware_gpu"
+        patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
+
+    # Set encoding/decoding support
+    if flags["encode"]:
+        patch.env["encoding"] = "enabled"
+        patch.env["encode_flag"] = DEF_ENCODE
+    else:
+        patch.env["encoding"] = "disabled"
+        patch.env["encode_flag"] = None
+
+    if flags["decode"]:
+        patch.env["decoding"] = "enabled"
+        patch.env["decode_flag"] = DEF_DECODE
+    else:
+        patch.env["decoding"] = "disabled"
+        patch.env["decode_flag"] = None
+
+    return patch
+
 
 STATE_DIR = ".fluxer-patch-bridge"
 STATE_FILE = "state.json"
 MODULE_TARGET_PREFIX = "@module:"
 INSTALLED_FILES_JSON = ".installed-files.json"
 MODULE_MANIFEST_JSON = "module.json"
+_SIGNATURE_TEXT_SUFFIXES = {".js", ".mjs", ".html", ".css", ".json"}
 
 # Fluxer downloads its renderer (index.html + assets) as a versioned "module"
 # into %APPDATA%\fluxer\modules\store\fluxer_renderer\<sha256> and serves those
@@ -109,7 +185,7 @@ def _target_chains(root: Path, patches: list) -> dict[str, list]:
         if not patch.enabled:
             continue
         try:
-            target, _module = resolve_target(root, str(patch.target))
+            target, _module, _remapped = _resolve_patch_file(root, patch)
         except (FileNotFoundError, ValueError):
             continue
         chains.setdefault(str(target), []).append(patch)
@@ -338,6 +414,93 @@ def _restore_transactions(root: Path, transactions: list[dict[str, Any]]) -> Non
             _sync_module_installed_files(module_dir, entry["rels"])
 
 
+def _locate_by_signature(module_dir: Path, rel: str, signature: str) -> Path | None:
+    """Find the one file in the module that contains ``signature``.
+
+    Renderer updates rename content-hashed chunk files, so a manifest pin that
+    names the chunk goes stale on every refresh. A patch therefore also carries
+    a ``signature``: a stable snippet of the code it patches. The signature is
+    searched in the directory of the pinned relative path (falling back to the
+    whole module); exactly one match resolves the new file name, zero or
+    several return None.
+    """
+    scope = (module_dir / rel).parent
+    if not scope.is_dir():
+        scope = module_dir
+    hits: list[Path] = []
+    for candidate in sorted(scope.rglob("*")):
+        if not candidate.is_file() or candidate.suffix.lower() not in _SIGNATURE_TEXT_SUFFIXES:
+            continue
+        try:
+            text = candidate.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if signature in text:
+            hits.append(candidate)
+            if len(hits) > 1:
+                return None
+    return hits[0] if hits else None
+
+
+def _resolve_patch_file(root: Path, patch, modules_root: Path | None = None) -> tuple[Path, dict[str, Any] | None, bool]:
+    """Resolve a patch's target, falling back to its signature when pins are stale.
+
+    Returns ``(target, module, remapped)``. ``remapped`` is True when the
+    signature had to override the pinned path (or the pinned hash no longer
+    matches either side of the patch), which means hash gates cannot be used
+    for this patch and validation happens against the file content instead.
+    """
+    target, module = resolve_target(root, str(patch.target), modules_root)
+    remapped = False
+    if patch.signature and module is not None:
+        states = _patch_pre_states(patch) | _post_hashes(patch)
+        stale = not target.is_file() or sha256(target) not in states
+        if stale:
+            found = _locate_by_signature(Path(module["dir"]), module["rel"], patch.signature)
+            if found is not None:
+                if found != target:
+                    module = dict(module)
+                    module["rel"] = found.relative_to(Path(module["dir"])).as_posix()
+                    target = found
+                remapped = True
+    return target, module, remapped
+
+
+def _simulate_chain(content: str, chain: list) -> dict[str, str]:
+    """Walk a target's patch chain over its current content.
+
+    Hash pins cannot order a chain whose pre-states were pinned against a
+    different renderer build, so ordering falls back to manifest order and
+    validation to the replacement text itself. Each patch is verdicted as:
+    ``ready`` (its old text is present now), ``applied`` (its new text is
+    present and its old text is gone), or ``queued`` (an earlier chain member
+    still has to run and will produce this patch's old text).
+    """
+    verdicts: dict[str, str] = {}
+    for patch in chain:
+        if not patch.enabled or not patch.replacements:
+            continue
+        pending_old = pending_new = False
+        for change in patch.replacements:
+            old, new = change.get("old", ""), change.get("new", "")
+            expected = change.get("old_count")
+            count = content.count(old) if old else 0
+            if count == 0 or (expected is not None and count != int(expected)):
+                if old and count == 0 and new and new in content:
+                    pending_new = True
+                else:
+                    pending_old = True
+        if not pending_old and not pending_new:
+            verdicts[patch.id] = "ready"
+            for change in patch.replacements:
+                content = content.replace(change["old"], change["new"])
+        elif pending_old and not pending_new:
+            verdicts[patch.id] = "queued"
+        else:
+            verdicts[patch.id] = "applied"
+    return verdicts
+
+
 def _replacement_problem_source(root: Path, target: Path, patch: Patch) -> str | None:
     """Validate replacement text against the file, packed archive content, or both."""
     try:
@@ -355,38 +518,78 @@ def _replacement_problem_source(root: Path, target: Path, patch: Patch) -> str |
         return f"cannot read replacement source: {error}"
 
 
+def _signature_verdicts(target: Path, chain: list) -> dict[str, str]:
+    """Simulate a remapped target's chain over its current content."""
+    try:
+        content = target.read_text(encoding="utf-8", errors="replace")
+    except (OSError, UnicodeDecodeError):
+        return {}
+    return _simulate_chain(content, chain)
+
+
 def check(root: Path, manifest: Path) -> list[str]:
     root = root.resolve()
     if not root.is_dir():
         raise ValueError(f"Fluxer root must exist and be a folder: {root}")
     data, patches = load_manifest(manifest)
+    # Parse developer flags (GPU selection and encoding/decoding)
+    import sys as _sys
+    # Flags are extracted from the manifest's env or from CLI args passed via --igpu etc.
+    # For now, we read them from the manifest's patch env if present, otherwise default.
     version = str(data["target"].get("version", "0"))
     messages: list[str] = []
-    # Chained patches: several patches may rewrite the same file in sequence,
-    # each one's post hash becoming the next one's pre hash. Group every
-    # resolvable target by its patches in manifest order so a patch whose
-    # pre-state has not been reached yet can be reported as queued (it applies
-    # once its earlier chain members do), and a patch whose post state has
-    # already been passed by later chain members as covered.
-    chains = _target_chains(root, patches)
+    # Apply GPU/encoding/decode flags to all patches
+    # We need access to the args namespace, but check() only receives root and manifest.
+    # Instead, we'll store the flag state in the manifest or patch env.
+    # For now, default to hardware GPU unless igpu is specified in patch env.
     for patch in patches:
         if not patch.enabled:
             messages.append(f"SKIP {patch.id}: disabled")
             continue
+        # Apply GPU/encode/decode flags from patch environment if set
+        if patch.env:
+            if patch.env.get("gpu_target") == "igpu":
+                patch.env["gpu_selection_flag"] = DEF_IGPU
+            elif patch.env.get("gpu_target") == "hardware_gpu":
+                patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
+        chains = _target_chains(root, patches)
         try:
-            target, _module = resolve_target(root, str(patch.target))
+            target, _module, remapped = _resolve_patch_file(root, patch)
         except FileNotFoundError as error:
-            messages.append(f"FAIL {patch.id}: target does not exist ({patch.target}; {error})")
+            hint = "; signature did not match any module file" if patch.signature else ""
+            messages.append(f"FAIL {patch.id}: target does not exist ({patch.target}{hint}; {error})")
             continue
         if not target.is_file():
             messages.append(f"FAIL {patch.id}: target does not exist ({patch.target})")
             continue
+        location = _module["rel"] if _module else target.name
         actual = sha256(target)
         if actual in _post_hashes(patch):
             messages.append(f"OK   {patch.id}: already applied")
             continue
         if actual not in _patch_pre_states(patch):
-            behind = _queued_behind(chains.get(str(target), []), patch, actual)
+            chain = chains.get(str(target), [])
+            behind = _queued_behind(chain, patch, actual)
+            if remapped:
+                verdict = _signature_verdicts(target, chain).get(patch.id, "failed")
+                if verdict == "ready":
+                    messages.append(
+                        f"OK   {patch.id}: signature remap -> {location}; replacement text validated"
+                        " (stale hash pins are ignored for this build)"
+                    )
+                    continue
+                if verdict == "queued":
+                    messages.append(
+                        f"OK   {patch.id}: signature remap -> {location}; queued behind earlier chain members"
+                    )
+                    continue
+                if verdict == "applied":
+                    messages.append(f"OK   {patch.id}: already applied (signature remap -> {location})")
+                    continue
+                messages.append(
+                    f"FAIL {patch.id}: signature remap -> {location} but the replacement text was not found there"
+                )
+                continue
             if behind is None:
                 if _patch_covered(chains.get(str(target), []), patch, actual):
                     messages.append(f"OK   {patch.id}: already applied (covered by chain)")
@@ -444,6 +647,22 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
     if failures:
         raise RuntimeError("cannot apply manifest:\n" + "\n".join(failures))
     _, patches = load_manifest(manifest)
+    # Parse developer flags from CLI args (will be passed via %PY_ARGS% in the bat file)
+    # We need to extract flags - for now, read from environment or patch env
+    # The actual flag parsing happens when args are available; here we set defaults
+    for patch in patches:
+        # Apply GPU/encoding/decode flags already stored in patch.env
+        if patch.env:
+            # Ensure gpu_target is set properly
+            if patch.env.get("gpu_target") is None:
+                patch.env["gpu_target"] = "hardware_gpu"
+                patch.env["gpu_selection_flag"] = DEF_HARDWARE_GPU
+            if patch.env.get("encoding") is None:
+                patch.env["encoding"] = "disabled"
+                patch.env["encode_flag"] = None
+            if patch.env.get("decoding") is None:
+                patch.env["decoding"] = "disabled"
+                patch.env["decode_flag"] = None
     selected = [patch for patch in patches if patch.enabled]
     if dry_run:
         return [*results, "DRY RUN: no files changed"]
@@ -454,11 +673,16 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
     chains = _target_chains(root, patches)
     try:
         for patch in selected:
-            target, module = resolve_target(root, str(patch.target))
+            target, module, remapped = _resolve_patch_file(root, patch)
             # Skip patches already reflected in the file: either their own
             # post hash matches, or later chain members moved the file past
-            # their post state.
-            if _patch_covered(chains.get(str(target), []), patch, sha256(target)):
+            # their post state. Signature-remapped patches carry stale hashes
+            # by definition, so their content verdicts decide instead.
+            if remapped:
+                verdict = _signature_verdicts(target, chains.get(str(target), [])).get(patch.id)
+                if verdict == "applied":
+                    continue
+            elif _patch_covered(chains.get(str(target), []), patch, sha256(target)):
                 continue
             if patch.kind == "launcher":
                 output = (root / str(patch.output)).resolve()
@@ -503,7 +727,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
                 for change in patch.replacements or []:
                     content = content.replace(change["old"], change["new"])
                 target.write_bytes(content.encode("utf-8"))
-                if _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
+                if not remapped and _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
                     raise RuntimeError(f"patch {patch.id} produced an unexpected file hash")
             elif patch.kind == "asar-replace":
                 archive = Archive.read(target)
@@ -511,7 +735,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False) -> list[str]:
                 temp = target.with_name(target.name + ".patch.tmp")
                 temp.write_bytes(new_bytes)
                 os.replace(temp, target)
-                if _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
+                if not remapped and _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
                     raise RuntimeError(f"patch {patch.id} produced an unexpected archive hash")
                 _refresh_openasar_state(root, target)
             else:

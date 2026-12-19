@@ -19,12 +19,52 @@ def main() -> int:
         )
         if name == "apply":
             command.add_argument("--dry-run", action="store_true")
+        command.add_argument(
+            "--igpu",
+            action="store_true",
+            help="select integrated GPU (iGPU) instead of hardware GPU",
+        )
+        command.add_argument(
+            "--hardware-gpu",
+            action="store_true",
+            help="select dedicated hardware GPU (default if neither specified)",
+        )
+        command.add_argument(
+            "--encode",
+            action="store_true",
+            help="enable encoding support for patches",
+        )
+        command.add_argument(
+            "--decode",
+            action="store_true",
+            help="enable decoding support for patches",
+        )
     command = sub.add_parser("rollback")
     command.add_argument("--root", type=Path, required=True)
     command = sub.add_parser("openasar", help="build/install an OpenAsar-style slim app.asar")
     command.add_argument("--root", type=Path, required=True)
     command.add_argument("--dry-run", action="store_true", help="report the slim build without changing files")
     command.add_argument("--restore", action="store_true", help="put the original app.asar back from the slim-build backup")
+    command.add_argument(
+        "--igpu",
+        action="store_true",
+        help="select integrated GPU (iGPU) for slim build",
+    )
+    command.add_argument(
+        "--hardware-gpu",
+        action="store_true",
+        help="select dedicated hardware GPU for slim build",
+    )
+    command.add_argument(
+        "--encode",
+        action="store_true",
+        help="enable encoding support in slim build",
+    )
+    command.add_argument(
+        "--decode",
+        action="store_true",
+        help="enable decoding support in slim build",
+    )
     args = parser.parse_args()
     try:
         if args.command == "check":
