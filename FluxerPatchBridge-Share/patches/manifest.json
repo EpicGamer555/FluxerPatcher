@@ -347,21 +347,21 @@
    "enabled": true,
    "kind": "asar-replace",
    "target": "resources/app.asar",
-   "inner": "dist/main/chunks/chunk-RX6YJ5GT.js",
+   "inner": "dist/main/chunks/chunk-SB6T4XAL.js",
    "replacements": [
     {
-     "old": "fce=[\"WinRetrieveSuggestionsOnlyOnDemand\",\"HardwareMediaKeyHandling\",\"MediaSessionService\",\"UseEcoQoSForBackgroundProcess\",\"IntensiveWakeUpThrottling\",\"AllowAggressiveThrottlingWithWebSocket\"];",
-     "new": "fce=[\"WinRetrieveSuggestionsOnlyOnDemand\",\"HardwareMediaKeyHandling\",\"MediaSessionService\",\"UseEcoQoSForBackgroundProcess\"];",
+     "old": "mde=[\"WinRetrieveSuggestionsOnlyOnDemand\",\"HardwareMediaKeyHandling\",\"MediaSessionService\",\"UseEcoQoSForBackgroundProcess\",\"IntensiveWakeUpThrottling\",\"AllowAggressiveThrottlingWithWebSocket\"];",
+     "new": "mde=[\"WinRetrieveSuggestionsOnlyOnDemand\",\"HardwareMediaKeyHandling\",\"MediaSessionService\",\"UseEcoQoSForBackgroundProcess\"];",
      "old_count": 1
     },
     {
-     "old": "if(e==null||e.trim()===\"\")return\"high\";let t=e.trim().toLowerCase();return t===\"realtime\"||t===\"real-time\"?\"realtime\":t===\"high\"?\"high\":t===\"off\"||t===\"disabled\"||t===\"none\"?null:(xe.warn(\"[StreamingPriority] Ignoring invalid GPU scheduling priority override\",{env:f_,value:e}),\"high\")",
-     "new": "if(e==null||e.trim()===\"\")return null;let t=e.trim().toLowerCase();return t===\"realtime\"||t===\"real-time\"?\"realtime\":t===\"high\"?\"high\":t===\"off\"||t===\"disabled\"||t===\"none\"?null:(xe.warn(\"[StreamingPriority] Ignoring invalid GPU scheduling priority override\",{env:f_,value:e}),null)",
+     "old": "if(e==null||e.trim()===\"\")return\"high\";let t=e.trim().toLowerCase();return t===\"realtime\"||t===\"real-time\"?\"realtime\":t===\"high\"?\"high\":t===\"off\"||t===\"disabled\"||t===\"none\"?null:(Re.warn(\"[StreamingPriority] Ignoring invalid GPU scheduling priority override\",{env:S_,value:e}),\"high\")",
+     "new": "if(e==null||e.trim()===\"\")return null;let t=e.trim().toLowerCase();return t===\"realtime\"||t===\"real-time\"?\"realtime\":t===\"high\"?\"high\":t===\"off\"||t===\"disabled\"||t===\"none\"?null:(Re.warn(\"[StreamingPriority] Ignoring invalid GPU scheduling priority override\",{env:S_,value:e}),null)",
      "old_count": 1
     },
     {
-     "old": "let t=p_.getPriority(e);if(t<=NN)return;p_.setPriority(e,NN),wn.set(e,t)",
-     "new": "let t=p_.getPriority(e);if(!0)return;p_.setPriority(e,NN),wn.set(e,t)",
+     "old": "let t=I_.getPriority(e);if(t<=jN)return;I_.setPriority(e,jN),wn.set(e,t)",
+     "new": "let t=I_.getPriority(e);if(!0)return;I_.setPriority(e,jN),wn.set(e,t)",
      "old_count": 1
     }
    ],
@@ -372,7 +372,8 @@
     "f172015c32a29187c78e3b61eb95c9870adc7fe27e2fc4754d92957e5be05102"
    ],
    "post_sha256_alt": [
-    "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1"
+    "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
+    "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff"
    ],
    "compatible": {
     "min": "2026.1213.22759",
