@@ -4,8 +4,9 @@
 // transfers the other end here with node.port.postMessage({t:'wire', port}, [port]). Results then
 // travel worklet <-> worker directly without touching the main thread.
 // Data protocol: {t:'in', q:<first quantum index of block>, buf:Float32Array(B*128)} out;
-//                {t:'out', q, buf} in; {t:'kill', id} out on destroy.
-// Stats (posted on this.port every ~200 quanta): {t:'stats', q, underruns, late, received, ...}.
+//                {t:'out', q, buf, ms} in; {t:'error', message} in (forwarded to the main thread);
+//                {t:'kill', id} out on destroy.
+// Stats (posted on this.port every ~200 quanta): {t:'stats', q, underruns, late, received, msAvg, msMax, errors, ...}.
 // Output for input quantum q plays at quantum q+D (fixed delay, so the dry path can be delayed to match).
 // Ring slots are tagged with the block start quantum they hold: if a block is dropped as late the gap
 // plays as one block of silence and audio resumes on the next block (no permanent stall).
@@ -28,6 +29,9 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.lateStale = 0;  // play-out quantum already passed
     this.lateSlot = 0;   // newer block already holds the slot
     this.received = 0;   // 'out' messages seen
+    this.errors = 0;     // worker error messages forwarded to the main thread
+    this.msAvg = 0;      // EWMA of worker inference time per block (ms)
+    this.msMax = 0;      // worst block in the current stats window (ms)
     this.uFirst = -1;    // quantum index of the first underrun
     this.uLast = -1;     // quantum index of the last underrun
     this.since = 0;
@@ -37,8 +41,10 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.data = null;
     this._onData = (ev) => {
       const d = ev && ev.data;
+      if (d && d.t === 'error') { this.errors++; this.port.postMessage({ t: 'error', message: d.message, id: d.id }); return; }
       this.received++;
       if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
+      if (typeof d.ms === 'number' && d.ms >= 0) { this.msAvg = this.msAvg ? this.msAvg * 0.9 + d.ms * 0.1 : d.ms; if (d.ms > this.msMax) this.msMax = d.ms; }
       const q0 = d.q | 0;
       if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }
       if (q0 + this.D < this.q) { this.late++; this.lateStale++; return; }  // its play-out quantum already passed
@@ -103,7 +109,8 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.q = q + 1;
     if (++this.since >= 200) {
       this.since = 0;
-      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot });
+      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot, msAvg: Math.round(this.msAvg * 100) / 100, msMax: Math.round(this.msMax * 100) / 100, errors: this.errors });
+      this.msMax = 0;
     }
     return true;
   }

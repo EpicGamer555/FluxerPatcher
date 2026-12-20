@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.8"
+set "VERSION=0.5.9"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,14 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.9 highlight - neural voice cleanup now keeps up in group
+echo calls: each participant track gets its own inference worker
+echo (up to 4) instead of sharing one, and a track that is still
+echo too slow switches to RNNoise alone instead of switching
+echo everyone. A Copy log button in the voice panel copies the
+echo engine, per-track timings and the recent log lines when
+echo something looks wrong.
 echo.
 echo 0.5.5 highlight - works with ANY Fluxer build. Patch hash pins and
 echo the manifest version range are now advisory: check and apply

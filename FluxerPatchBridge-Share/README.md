@@ -76,17 +76,24 @@ that process every stream in sequence:
   per 8 ms audio block). GTCRN and DTLN stay available as gear-panel toggles,
   but running all three stages is slower than realtime on a single wasm thread
   and used to leave the call silent while the UI still said "filter active".
+- Each participant track gets its own inference worker (a pool of up to 4, one
+  track per worker) so a group call no longer serialises every track through a
+  single worker; models load lazily per stage selection.
 - If the chain cannot start (old Chromium without `DecompressionStream`, load
-  failure, init timeout) or cannot keep realtime (two consecutive worklet
-  stats windows with more than 12% underruns after a 3 s grace period) the
-  overlay falls back to the RNNoise engine from 0.2 automatically, and the
-  Settings label / `engine().name` show RNNoise.
+  failure, init timeout) the overlay falls back to the RNNoise engine from 0.2
+  for the whole chain. If a track cannot keep realtime (two consecutive worklet
+  stats windows with more than 12% underruns after a 3 s grace period) only
+  that track is demoted to RNNoise; other tracks keep their neural chain.
 - The same controls apply: Settings -> Voice and Video -> Voice channels ->
   Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
-  `window.__fluxerRxNS.version` is `7`, `window.__fluxerRxNS.engine()` reports
-  `{name, chainBroken, chainSlow}` and `window.__fluxerRxNS.chainStats()`
-  returns the last worklet statistics (`q, underruns, late, received, ...`).
-- Files: the `receive-noise-suppression-overlay-rx-chain` patch rewrites the
+  `window.__fluxerRxNS.version` is `8`, `window.__fluxerRxNS.engine()` reports
+  `{name, chainBroken, chainSlow}`, `chainStats()` returns the last worklet
+  statistics (`q, underruns, late, received, msAvg, msMax, errors, ...`) and
+  `diagnostics()` / `diagnosticsText()` return the engine, per-track state,
+  worker pool and recent `[ReceiveNS]` log lines. The panel's **Copy log**
+  button copies that report to the clipboard; the lines are also kept in a
+  300-entry ring (persisted in `localStorage` where the page allows it).
+- Files: the `receive-noise-suppression-overlay-rx-chain*` patches rewrite the
   overlay script in `index.html`, and eleven `kind: "asset"` patches install
   `assets/rx-*.js|mjs|z` into the `fluxer_renderer` module (about 17 MB;
   the three models and the wasm runtime are zlib-compressed). The engine

@@ -1,18 +1,28 @@
 'use strict';
 // rx-chain-worker.js — runs the neural receive-side denoise chain off the main thread.
-// One worker serves every participant track: ORT sessions are shared, each track id owns one StreamChain.
+// The overlay pools up to 4 of these workers (one per participant track) so several tracks run on
+// parallel threads instead of queueing behind each other in a single worker. ORT sessions load
+// lazily for the selected stages only (GTCRN/DTLN stay unloaded unless enabled) and are warmed once
+// per stage selection.
 // Protocol:
-//   main -> worker : {t:'init', urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
-//                    {t:'stages', stages:{dfn,gtcrn,dtln}}   (booleans; takes effect on the next block)
+//   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
+//                    {t:'stages', stages:{dfn,gtcrn,dtln}}   (takes effect on the next block; missing models load lazily)
 //                    {t:'attach', id, port:<MessagePort>}   (worklet <-> worker direct channel, no main-thread hop)
 //                    {t:'in', id, q, buf:Float32Array|ArrayBuffer(B*128 float32)}   {t:'kill', id}
-//   worker -> main : {t:'ready', initMs}   {t:'error', id, message}
+//   worker -> main : {t:'ready', initMs, models:[...]}   {t:'log', line}   {t:'error', id, message}
 //   data channel   : in  {t:'in', id, q, buf}   {t:'kill', id}
-//                    out {t:'out', id, q, buf:Float32Array(B*128)}   {t:'error', id, message}
-var urls = null, ort = null, C = null, sessions = null, dfnInit = null, ready = false;
+//                    out {t:'out', id, q, buf:Float32Array(B*128), ms}   {t:'error', id, message}
+var urls = null, ort = null, C = null, ready = false, dfnInit = null;
+var sessions = {}; // dfn, gtcrn, dtln1, dtln2 — loaded on demand
+var stages = { dfn: true, gtcrn: false, dtln: false }; // which neural stages run
 var chains = new Map(); // id -> { ch: StreamChain }
-var stages = { dfn: true, gtcrn: true, dtln: true }; // which neural stages run (shared by every track)
 var queue = Promise.resolve();
+var loadP = Promise.resolve();
+var loadingNow = false;
+var warmedSig = '';
+var pendingInitStages = null;
+
+function say(line) { try { self.postMessage({ t: 'log', line: String(line) }); } catch (e) {} }
 
 function enqueue(fn, replyPort, id) {
   queue = queue.then(fn);
@@ -23,11 +33,25 @@ function enqueue(fn, replyPort, id) {
   });
 }
 
+function normStages(s) { return { dfn: !s || s.dfn !== false, gtcrn: !s || s.gtcrn !== false, dtln: !s || s.dtln !== false }; }
+function sig(st) { return (st.dfn ? 'D' : '') + (st.gtcrn ? 'G' : '') + (st.dtln ? 'T' : ''); }
+function modelsReady(st) {
+  if (st.dfn && (!sessions.dfn || !dfnInit)) return false;
+  if (st.gtcrn && !sessions.gtcrn) return false;
+  if (st.dtln && (!sessions.dtln1 || !sessions.dtln2)) return false;
+  return true;
+}
+function loadedModels() { var a = []; if (sessions.dfn) a.push('dfn'); if (sessions.gtcrn) a.push('gtcrn'); if (sessions.dtln1) a.push('dtln'); return a; }
+
 self.onmessage = function (ev) {
   var d = (ev && ev.data) || {};
   var id = d.id == null ? null : d.id;
-  if (d.t === 'stages') { stages = { dfn: !d.stages || d.stages.dfn !== false, gtcrn: !d.stages || d.stages.gtcrn !== false, dtln: !d.stages || d.stages.dtln !== false }; return; }
-  if (d.t === 'init') enqueue(function () { if (d.stages) stages = { dfn: d.stages.dfn !== false, gtcrn: d.stages.gtcrn !== false, dtln: d.stages.dtln !== false }; return init(d); }, null, null);
+  if (d.t === 'stages') {
+    stages = normStages(d.stages);
+    if (ready && !modelsReady(stages)) startLoad();
+    return;
+  }
+  if (d.t === 'init') { if (d.stages) pendingInitStages = normStages(d.stages); enqueue(function () { return init(d); }, null, null); }
   else if (d.t === 'in') enqueue(function () { return runBlock(d, null); }, null, id);
   else if (d.t === 'kill') enqueue(function () { chains.delete(d.id); return null; }, null, id);
   else if (d.t === 'attach') {
@@ -57,6 +81,65 @@ async function payload(u) {
   return await new Response(stream).arrayBuffer();
 }
 
+async function loadModel(u) {
+  var bytes = new Uint8Array(await payload(u));
+  return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
+}
+
+async function loadStates() {
+  if (dfnInit) return dfnInit;
+  var stBytes = await payload(urls.dfnStates);
+  var st = new Float32Array(stBytes, 0, Math.floor(stBytes.byteLength / 4));
+  var initState = {}, off = 0;
+  for (var i = 0; i < C.DFN_STATES.length; i++) {
+    var name = C.DFN_STATES[i][0], shape = C.DFN_STATES[i][1];
+    var cnt = shape.reduce(function (a, b) { return a * b; }, 1);
+    if (off + cnt > st.length) throw new Error('dfn state blob too small at ' + name);
+    initState[name] = st.slice(off, off + cnt);
+    off += cnt;
+  }
+  if (off !== st.length) throw new Error('dfn state blob size mismatch: used ' + off + ' of ' + st.length);
+  dfnInit = initState;
+  return dfnInit;
+}
+
+// Load whatever the given stage selection needs, then warm a fresh StreamChain for it once
+// (3 zero blocks = 1152 samples @48k: 2 DFN frames, 1 GTCRN frame, 2 DTLN blocks).
+async function loadFor(st) {
+  var added = [];
+  var t0 = performance.now();
+  if (st.dfn) {
+    if (!sessions.dfn) { sessions.dfn = await loadModel(urls.dfn); added.push('dfn'); }
+    if (!dfnInit) { await loadStates(); added.push('dfnStates'); }
+  }
+  if (st.gtcrn && !sessions.gtcrn) { sessions.gtcrn = await loadModel(urls.gtcrn); added.push('gtcrn'); }
+  if (st.dtln) {
+    if (!sessions.dtln1) { sessions.dtln1 = await loadModel(urls.dtln1); added.push('dtln1'); }
+    if (!sessions.dtln2) { sessions.dtln2 = await loadModel(urls.dtln2); added.push('dtln2'); }
+  }
+  if (added.length) say('loaded ' + added.join('+') + ' in ' + Math.round(performance.now() - t0) + 'ms');
+  var ws = sig(stages);
+  if (added.length || warmedSig !== ws) {
+    var w0 = performance.now();
+    var warm = new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }, { stages: stages });
+    var zb = new Float32Array(384);
+    for (var k = 0; k < 3; k++) await warm.push(zb);
+    warm = null;
+    warmedSig = ws;
+    say('warmed ' + ws + ' in ' + Math.round(performance.now() - w0) + 'ms');
+  }
+}
+
+function startLoad() {
+  if (loadingNow) return loadP;
+  loadingNow = true;
+  var st = stages;
+  loadP = loadP.catch(function () {}).then(function () { return loadFor(st); });
+  loadP = loadP.then(function () { loadingNow = false; }, function (e) { loadingNow = false; throw e; });
+  loadP.catch(function (e) { say('model load failed: ' + String((e && e.message) || e)); });
+  return loadP;
+}
+
 async function init(d) {
   var t0 = performance.now();
   urls = d.urls;
@@ -70,47 +153,31 @@ async function init(d) {
   importScripts(urls.core);      // defines RxChainCore
   C = self.RxChainCore;
   if (!C) throw new Error('rx-chain-core.js did not define RxChainCore');
-  var load = async function (u) {
-    var bytes = new Uint8Array(await payload(u));
-    return ort.InferenceSession.create(bytes, { executionProviders: ['wasm'] });
-  };
-  var s = {};
-  s.dfn = await load(urls.dfn);
-  s.gtcrn = await load(urls.gtcrn);
-  s.dtln1 = await load(urls.dtln1);
-  s.dtln2 = await load(urls.dtln2);
-  var stBytes = await payload(urls.dfnStates);
-  var st = new Float32Array(stBytes, 0, Math.floor(stBytes.byteLength / 4));
-  var initState = {}, off = 0;
-  for (var i = 0; i < C.DFN_STATES.length; i++) {
-    var name = C.DFN_STATES[i][0], shape = C.DFN_STATES[i][1];
-    var cnt = shape.reduce(function (a, b) { return a * b; }, 1);
-    if (off + cnt > st.length) throw new Error('dfn state blob too small at ' + name);
-    initState[name] = st.slice(off, off + cnt);
-    off += cnt;
-  }
-  if (off !== st.length) throw new Error('dfn state blob size mismatch: used ' + off + ' of ' + st.length);
-  sessions = s; dfnInit = initState; ready = true;
-  // Warm every model once (3 zero blocks = 1152 samples @48k: 2 DFN frames, 1 GTCRN frame, 2 DTLN blocks)
-  // so the first real block never pays the wasm JIT/warm-up cost and causes start-up underruns.
-  var warm = new C.StreamChain(ort, { dfn: s.dfn, gtcrn: s.gtcrn, dtln1: s.dtln1, dtln2: s.dtln2, dfnStates: initState });
-  var zb = new Float32Array(384);
-  for (var k = 0; k < 3; k++) await warm.push(zb);
-  warm = null;
-  self.postMessage({ t: 'ready', initMs: Math.round(performance.now() - t0) });
+  if (pendingInitStages) { stages = pendingInitStages; pendingInitStages = null; }
+  ready = true;
+  await startLoad();
+  self.postMessage({ t: 'ready', initMs: Math.round(performance.now() - t0), models: loadedModels() });
 }
 
 async function runBlock(d, port) {
   if (!ready) throw new Error('worker not ready');
+  for (var guard = 0; guard < 4 && !modelsReady(stages); guard++) {
+    startLoad();
+    await loadP;
+  }
+  if (!modelsReady(stages)) throw new Error('models not loaded for stages ' + sig(stages));
+  var st = stages;
   var ent = chains.get(d.id);
   if (!ent) {
-    ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }) };
+    ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }, { stages: st }) };
     chains.set(d.id, ent);
   }
-  ent.ch.setStages(stages);
+  ent.ch.setStages(st);
   var x = new Float32Array(d.buf);
+  var t0 = performance.now();
   var y = await ent.ch.push(x);
-  var out = { t: 'out', id: d.id, q: d.q, buf: y };
+  var ms = Math.round((performance.now() - t0) * 100) / 100;
+  var out = { t: 'out', id: d.id, q: d.q, buf: y, ms: ms };
   if (port) port.postMessage(out, [y.buffer]);
   else self.postMessage(out, [y.buffer]);
 }
