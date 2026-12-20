@@ -563,8 +563,8 @@
    "kind": "asset",
    "target": "@module:fluxer_renderer/assets/rx-chain-worker.js",
    "file": "rx/rx-chain-worker.js",
-   "sha256": "5826634ca3cbc169b86d5630d18333d5f5e3a65f40cb56fe02f61b6c2bc8e721",
-   "bytes": 5781,
+   "sha256": "1d77c9ff93c08f22fceb4cd309c20dcbd49bd82fabc933f31420740e393970d7",
+   "bytes": 5801,
    "upsert": true
   },
   {
@@ -695,6 +695,7 @@
     "max": "2026.1214.0"
    },
    "signature": "window.__fluxerRxNS={chain,toggle,setEnabled,isEnabled:isOn",
+   "post_sha256": "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
    "post_sha256_alt": [
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087"
    ]

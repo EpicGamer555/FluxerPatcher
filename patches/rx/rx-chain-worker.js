@@ -43,7 +43,7 @@ self.onmessage = function (ev) {
 };
 
 async function fetchBuf(u) {
-  var r = await fetch(u, { credentials: 'same-origin' });
+  var r = await fetch(u.replace(/\.z$/, ''), { credentials: 'same-origin' });
   if (!r.ok) throw new Error('fetch ' + u + ' -> HTTP ' + r.status);
   return r.arrayBuffer();
 }

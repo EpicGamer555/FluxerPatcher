@@ -66,6 +66,13 @@ STATE_FILE = "state.json"
 MODULE_TARGET_PREFIX = "@module:"
 INSTALLED_FILES_JSON = ".installed-files.json"
 MODULE_MANIFEST_JSON = "module.json"
+# Fluxer's fluxer-app:// handler serves renderer files that the committed module
+# file index does not list out of the unpacked fallback tree (the main bundle's
+# we() rewrites <app.asar> -> <app.asar.unpacked> when that tree exists). A
+# patch-added asset that lives only in the module store is therefore not in the
+# index and 404s on fetch(); it must also be mirrored here. See
+# _unpacked_renderer_root() / _mirror_renderer_asset().
+UNPACKED_RENDERER_RELS = ("resources", "app.asar.unpacked", "dist", "renderer")
 _SIGNATURE_TEXT_SUFFIXES = {".js", ".mjs", ".html", ".css", ".json"}
 
 # Fluxer downloads its renderer (index.html + assets) as a versioned "module"
@@ -367,9 +374,62 @@ def _sync_modules(backup_dir: Path, touched: dict[str, dict[str, Any]]) -> None:
         _sync_module_installed_files(module_dir, entry["rels"])
 
 
+def _unpacked_renderer_root(root: Path) -> Path | None:
+    """Return the unpacked renderer fallback tree when it exists.
+
+    Fluxer's protocol handler resolves renderer files that are absent from the
+    committed module file index against ``app.asar.unpacked/dist/renderer``.
+    Patch-added assets are only written to the module store, so without a copy
+    here the renderer's ``fetch()`` of them returns 404.
+    """
+    candidate = root.joinpath(*UNPACKED_RENDERER_RELS)
+    return candidate if candidate.is_dir() else None
+
+
+def _mirror_renderer_asset(root: Path, module: dict[str, Any] | None, source: Path,
+                           expected_sha: str, transaction: dict[str, Any] | None) -> None:
+    """Copy a renderer asset into the unpacked fallback tree (idempotent).
+
+    Only the ``fluxer_renderer`` module maps onto the ``dist/renderer`` fallback;
+    other modules have no unpacked counterpart. When ``transaction`` is given the
+    mirror path is recorded so rollback removes it.
+    """
+    if module is None or module.get("module") != "fluxer_renderer":
+        return
+    rel = module.get("rel")
+    mirror_root = _unpacked_renderer_root(root)
+    if mirror_root is None or not rel:
+        return
+    mirrors: list[str] = []
+    mirror_target = mirror_root / rel
+    if not (mirror_target.is_file() and sha256(mirror_target) == expected_sha):
+        mirror_target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, mirror_target)
+        mirrors.append(rel)
+    # Non-".z" companion: the fluxer-app:// asset gate ($s/ee in
+    # chunk-QHGQHHCG.js) only lets through extensions present in its MIME map,
+    # and ".z" is absent, so the rx-chain worker fetches the stripped ".z" URL.
+    # Store the same compressed bytes under the recognized extension (.wasm /
+    # .onnx / .bin) so the gate passes; payload() still decompresses because it
+    # tests the original ".z" URL.
+    if rel.endswith(".z"):
+        plain_rel = rel[:-2]
+        plain_target = mirror_root / plain_rel
+        if not (plain_target.is_file() and sha256(plain_target) == expected_sha):
+            plain_target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(source, plain_target)
+            mirrors.append(plain_rel)
+    if transaction is not None and mirrors:
+        transaction.setdefault("mirrors", []).extend(mirrors)
+
+
 def _restore_transactions(root: Path, transactions: list[dict[str, Any]]) -> None:
     modules: dict[str, dict[str, Any]] = {}
     for transaction in reversed(transactions):
+        for mirror_rel in transaction.get("mirrors") or []:
+            mirror_root = _unpacked_renderer_root(root)
+            if mirror_root is not None:
+                (mirror_root / mirror_rel).unlink(missing_ok=True)
         module_dir_text = transaction.get("module_dir")
         module_rel = transaction.get("module_rel")
         if module_dir_text and module_rel:
@@ -704,6 +764,9 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
             if patch.kind == "asset":
                 # Installs a payload file (new or replacing). Same bytes already in place -> nothing to do.
                 if target.is_file() and sha256(target) == patch.sha256:
+                    # Module-store copy is already correct; only make sure the
+                    # unpacked fallback mirror exists so fetch() can serve it.
+                    _mirror_renderer_asset(root, module, target, patch.sha256, None)
                     continue
                 problem = _asset_payload_problem(patch)
                 if problem:
@@ -738,6 +801,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 shutil.copyfile(patch.file, target)
                 if sha256(target) != patch.sha256:
                     raise RuntimeError(f"patch {patch.id} produced an unexpected file hash")
+                _mirror_renderer_asset(root, module, target, patch.sha256, transaction)
                 transactions.append(transaction)
                 continue
             # Skip patches already reflected in the file: either their own

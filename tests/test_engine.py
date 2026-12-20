@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from fluxer_patch_bridge.engine import apply, check, rollback
+from fluxer_patch_bridge.engine import apply, check, rollback, sha256, _mirror_renderer_asset, _restore_transactions, _unpacked_renderer_root
 
 
 def _git_runnable() -> bool:
@@ -811,4 +811,62 @@ class LauncherBatTests(unittest.TestCase):
             self.assertIn("if errorlevel 10 goto :quit", text)
             self.assertIn("if errorlevel 3 goto :apply", text)
             self.assertNotIn("goto :apply_gpu", text)
+
+
+class MirrorTests(unittest.TestCase):
+    """The unpacked-fallback mirror also publishes non-".z" companions so the
+    fluxer-app:// asset gate ($s/ee in chunk-QHGQHHCG.js, which rejects
+    extensions absent from its MIME map) lets the rx-chain worker fetch
+    compressed payloads; fetchBuf strips ".z" before fetching while payload()
+    still decompresses against the original ".z" URL."""
+
+    def _make_root(self, tmp):
+        root = Path(tmp)
+        unpacked = root / "resources" / "app.asar.unpacked" / "dist" / "renderer"
+        unpacked.mkdir(parents=True)
+        return root, unpacked
+
+    def test_mirror_creates_non_z_companion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = root / "rx-ort-wasm.wasm.z"
+            src.write_bytes(b"\\x78\\x9c fake-deflate-payload")
+            exp = sha256(src)
+            module = {"module": "fluxer_renderer", "rel": "assets/rx-ort-wasm.wasm.z"}
+            txn = {}
+            _mirror_renderer_asset(root, module, src, exp, txn)
+            z = unpacked / "assets" / "rx-ort-wasm.wasm.z"
+            plain = unpacked / "assets" / "rx-ort-wasm.wasm"
+            self.assertTrue(z.is_file(), ".z mirror missing")
+            self.assertEqual(sha256(z), exp, ".z mirror bytes differ")
+            self.assertTrue(plain.is_file(), "non-.z companion missing")
+            self.assertEqual(sha256(plain), exp, "non-.z companion bytes differ")
+            self.assertEqual(txn.get("mirrors"), ["assets/rx-ort-wasm.wasm.z", "assets/rx-ort-wasm.wasm"])
+
+    def test_mirror_rollback_removes_both(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = root / "rx-dfn.onnx.z"
+            src.write_bytes(b"\\x78\\x9c compressed")
+            exp = sha256(src)
+            module = {"module": "fluxer_renderer", "rel": "assets/rx-dfn.onnx.z"}
+            txn = {}
+            _mirror_renderer_asset(root, module, src, exp, txn)
+            plain = unpacked / "assets" / "rx-dfn.onnx"
+            self.assertTrue(plain.is_file())
+            _restore_transactions(root, [txn])
+            self.assertFalse((unpacked / "assets" / "rx-dfn.onnx.z").exists(), ".z mirror not rolled back")
+            self.assertFalse(plain.exists(), "non-.z companion not rolled back")
+
+    def test_mirror_ignores_non_renderer_module(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = root / "some-font.ttf.z"
+            src.write_bytes(b"font-data")
+            exp = sha256(src)
+            module = {"module": "fluxer_fonts_inter", "rel": "some-font.ttf.z"}
+            txn = {}
+            _mirror_renderer_asset(root, module, src, exp, txn)
+            self.assertEqual(txn, {}, "non-renderer module recorded a mirror")
+            self.assertFalse((unpacked / "some-font.ttf.z").exists(), "non-renderer asset mirrored")
 
