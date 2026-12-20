@@ -56,26 +56,29 @@ cannot be copied directly.
 
 With the manifest applied, incoming voice (the participants you hear, not your
 microphone) is cleaned inside the renderer by a chain of three neural models
-that process every stream in sequence:
+and a DSP echo/reverb suppressor that process every stream in sequence:
 
 | Stage | Model | Rate | Frame |
 |---|---|---|---|
 | 1 | DeepFilterNet3 | 48 kHz | 512 samples, 512 hop |
 | 2 | GTCRN | 16 kHz (resampled) | STFT 512 / hop 256 |
 | 3 | DTLN stages 1 + 2 | 16 kHz (resampled) | 512 samples, hop 128, overlap-add |
+| 4 | Echo cancel (AEC) | 16 kHz (resampled) | WPE dereverb, STFT 512 / hop 256, taps 48-192 ms |
 
 - An AudioWorklet feeds 128-sample quanta over a `MessageChannel` to a Web
   Worker, which runs onnxruntime-web (wasm) so the main thread stays free.
   The worklet holds a look-ahead ring (48 quanta = 128 ms) so a late worker
   reply does not glitch the stream.
-- The chain's algorithmic delay is 4,752 samples; the patch delays the dry
-  signal by `4,752 + 48 * 128` samples at 48 kHz (about 227 ms total) so the
-  processed and dry paths stay time-aligned when the node is switched off or
-  bypassed.
-- By default only **DFN3** runs (the strongest stage; about 5 ms of wasm work
-  per 8 ms audio block). GTCRN and DTLN stay available as gear-panel toggles;
-  all three together fit inside the 8 ms block on this machine (about 3.5 ms
-  measured for four tracks at once).
+- The chain's algorithmic delay is 4,752 samples, plus 768 samples while the
+  echo-cancel stage (WPE overlap-add hop at 16 kHz) is on; the patch delays the
+  dry signal by `4,752 (+768) + 48 * 128` samples at 48 kHz (about 227-243 ms
+  total) so the processed and dry paths stay time-aligned when the node is
+  switched off or bypassed.
+- By default **DFN3 + Echo cancel (AEC)** run. DFN3 is the strongest denoiser
+  (about 5 ms of wasm work per 8 ms audio block); the AEC stage is a causal
+  single-channel WPE dereverberator that predicts and subtracts the 48-192 ms
+  tail of the talker's mic/room echo in every frequency bin (plain JS, about
+  0.1 ms per 8 ms block). GTCRN and DTLN stay available as gear-panel toggles.
 - Each participant track gets its own inference worker (a pool of up to 8, one
   track per worker). A worker is reserved the moment it is handed to a track
   and only attaches after it has acknowledged that the selected stage models
@@ -88,11 +91,14 @@ that process every stream in sequence:
   for the whole chain. If a track cannot keep realtime only that track is
   demoted to RNNoise; other tracks keep their neural chain. The watchdog waits
   6 s after attach, needs 3 consecutive stats windows with more than 20 %
-  missing quanta, and separates causes: when the worker's own inference time
-  exceeds 60 % of the 8 ms block it trims the track to DFN3 first and only uses
-  RNNoise when a single stage is still too slow; results that are merely late
-  while inference is fast are logged once and never demote. A chain that stops
-  reporting stats for 2.5 s is re-armed automatically.
+  missing quanta, and separates causes: when the worker's current average
+  inference time exceeds 60 % of the 8 ms block it trims the extra neural
+  stages to DFN3 (keeping echo cancel) first and only uses RNNoise when a
+  single stage is still too slow; results that are merely late while inference
+  is fast are logged once and never demote. The decision uses the current
+  average ms/block, not an all-time peak - one slow block no longer trims a
+  DFN3+DTLN+AEC chain back to DFN3 and overwrites the saved stage selection.
+  A chain that stops reporting stats for 2.5 s is re-armed automatically.
 - The same controls apply: Settings -> Voice and Video -> Voice channels ->
   Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
   `window.__fluxerRxNS.version` is `9`, `window.__fluxerRxNS.engine()` reports

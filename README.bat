@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.13"
+set "VERSION=0.5.14"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,16 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.14 highlight - new Echo cancel (AEC) receive stage: a WPE dereverberator
+echo on the incoming audio (16 kHz, 48-192 ms echo/reverb tail, ~0.1 ms per
+echo 8 ms block, on by default, gear-panel toggle "Echo cancel (AEC)"). It
+echo cleans the echo/reverb tails from other participants' microphones.
+echo Also fixes DTLN not working with DFN3: the slow-chain watchdog used the
+echo all-time peak ms/block, so one slow block trimmed the chain to DFN3 only
+echo and saved that over your stage choice. It now uses the current average
+echo ms/block and trimming keeps the echo-cancel stage. Saved stage selections
+echo from the old rev are reset to DFN3 + AEC.
 echo.
 echo 0.5.13 highlight - re-pinned for Fluxer build 2026.1220.190833 (renderer 50ca22e4).
 echo Fluxer auto-updated the renderer module a few hours after 0.5.12, which
