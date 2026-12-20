@@ -67,7 +67,8 @@
     "b402f64d83cb922dae5612052d2202133cd9c3b526b27e55895edbb9f0ab0710",
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "e1e99f0c65467e2d0362c895acd9eeed4f49ac6b33710c35bdf6a424e0b63a42"
+    "e1e99f0c65467e2d0362c895acd9eeed4f49ac6b33710c35bdf6a424e0b63a42",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ],
    "sha256_alt": [
     "461dda156d2f89f8c59abbe5df7cc5f8ae0a735fc715b4cfdfdbc3b199d74dea",
@@ -107,7 +108,8 @@
     "b402f64d83cb922dae5612052d2202133cd9c3b526b27e55895edbb9f0ab0710",
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "0f1f5ed393b996655b6b2c8a00cde8607bbcbe119451d91ab16661def1b29fa8"
+    "0f1f5ed393b996655b6b2c8a00cde8607bbcbe119451d91ab16661def1b29fa8",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ],
    "signature": "<body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLAC"
   },
@@ -497,7 +499,8 @@
     "b402f64d83cb922dae5612052d2202133cd9c3b526b27e55895edbb9f0ab0710",
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "78757128456e627e6af6638f483d2672a8a438f1a363ade34f82b980dfa2c1de"
+    "78757128456e627e6af6638f483d2672a8a438f1a363ade34f82b980dfa2c1de",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ],
    "sha256_alt": [
     "2ca0c206cd2c4353369e64886a10f5bde8e006cd606a75e2821098c9280cb168",
@@ -533,7 +536,8 @@
     "76da3837d41b4c43795ec21a8bf1a54d6bc361180ce4ebc9e9218773d548da4f",
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd"
+    "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ],
    "signature": "</head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NON"
   },
@@ -560,7 +564,8 @@
    ],
    "post_sha256_alt": [
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "3735671b48f6da0aea1e492fe0d462dbdec252ab7cffa4534213740adae76bfe"
+    "3735671b48f6da0aea1e492fe0d462dbdec252ab7cffa4534213740adae76bfe",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ],
    "sha256_alt": [
     "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd"
@@ -603,13 +608,13 @@
    "upsert": true
   },
   {
-   "id": "rx-asset-dfn-states-bin-z",
+   "id": "rx-asset-dfn-states-onnx-z",
    "source": "fluxer-adapter",
-   "description": "DeepFilterNet3 initial recurrent state tensors (zlib), stage 1 of the receive-side chain",
+   "description": "DeepFilterNet3 initial recurrent state tensors (zlib), stage 1 of the receive-side chain; named .onnx.z because the fluxer-app:// asset gate only serves extensions in its MIME map (.bin is not one)",
    "enabled": true,
    "kind": "asset",
-   "target": "@module:fluxer_renderer/assets/rx-dfn-states.bin.z",
-   "file": "rx/rx-dfn-states.bin.z",
+   "target": "@module:fluxer_renderer/assets/rx-dfn-states.onnx.z",
+   "file": "rx/rx-dfn-states.onnx.z",
    "sha256": "01da0afc9ed874001c68f73283521b48326c38de532b684d0d413c284d7af627",
    "bytes": 772,
    "upsert": true
@@ -723,8 +728,34 @@
    "post_sha256": "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
    "post_sha256_alt": [
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6"
+    "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
+    "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c"
    ]
+  },
+  {
+   "id": "receive-noise-suppression-overlay-rx-chain-states-asset-ext",
+   "source": "fluxer-adapter",
+   "description": "Repoints the neural chain worker from /assets/rx-dfn-states.bin.z to /assets/rx-dfn-states.onnx.z: the fluxer-app:// asset gate only serves extensions in its MIME map, '.bin' is not one, so the DFN3 state blob returned 404 and the overlay reported 'chain unavailable, RNNoise fallback'",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/index.html",
+   "replacements": [
+    {
+     "old": "dfnStates:'/assets/rx-dfn-states.bin.z'",
+     "new": "dfnStates:'/assets/rx-dfn-states.onnx.z'"
+    }
+   ],
+   "sha256": "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
+   "post_sha256": "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c",
+   "sha256_alt": [
+    "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6"
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "signature": "window.__fluxerRxNS={chain,toggle,setEnabled,isEnabled:isOn",
+   "post_sha256_alt": []
   }
  ]
 }

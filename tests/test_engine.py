@@ -6,7 +6,16 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from fluxer_patch_bridge.engine import apply, check, rollback, sha256, _mirror_renderer_asset, _restore_transactions, _unpacked_renderer_root
+from fluxer_patch_bridge.engine import (
+    FLUXER_ASSET_GATE_EXTS,
+    apply,
+    check,
+    rollback,
+    sha256,
+    _mirror_renderer_asset,
+    _restore_transactions,
+    _unpacked_renderer_root,
+)
 
 
 def _git_runnable() -> bool:
@@ -716,6 +725,36 @@ class AssetPatchTests(unittest.TestCase):
 
         self._with_store(body)
 
+    def test_renderer_asset_with_ungated_extension_is_rejected(self):
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            patch = self._asset_patch(
+                "rx-states", b"\x78\x9cstate", "@module:fluxer_renderer/assets/rx-dfn-states.bin.z", upsert=True
+            )
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(
+                any(m.startswith("FAIL rx-states:") and "asset gate" in m and ".bin" in m for m in msgs), msgs
+            )
+            with self.assertRaises(RuntimeError):
+                engine.apply(root, manifest)
+
+        self._with_store(body)
+
+    def test_renderer_asset_with_gated_extension_is_accepted(self):
+        from fluxer_patch_bridge import engine
+
+        def body(root, base, mdir):
+            patch = self._asset_patch(
+                "rx-states", b"\x78\x9cstate", "@module:fluxer_renderer/assets/rx-dfn-states.onnx.z", upsert=True
+            )
+            manifest = self._manifest(root, [patch])
+            msgs = engine.check(root, manifest)
+            self.assertTrue(any(m.startswith("OK") and m.split()[1].startswith("rx-states") for m in msgs), msgs)
+
+        self._with_store(body)
+
 
 class DeveloperFlagTests(unittest.TestCase):
     """GPU selection and encode/decode flags must reach the generated launchers."""
@@ -816,7 +855,7 @@ class LauncherBatTests(unittest.TestCase):
 
 class MirrorTests(unittest.TestCase):
     """The unpacked-fallback mirror also publishes non-".z" companions so the
-    fluxer-app:// asset gate ($s/ee in chunk-QHGQHHCG.js, which rejects
+    fluxer-app:// asset gate (oe()/zs() in chunk-AQFROD7B.js, which rejects
     extensions absent from its MIME map) lets the rx-chain worker fetch
     compressed payloads; fetchBuf strips ".z" before fetching while payload()
     still decompresses against the original ".z" URL."""
@@ -870,6 +909,24 @@ class MirrorTests(unittest.TestCase):
             _mirror_renderer_asset(root, module, src, exp, txn)
             self.assertEqual(txn, {}, "non-renderer module recorded a mirror")
             self.assertFalse((unpacked / "some-font.ttf.z").exists(), "non-renderer asset mirrored")
+
+    def test_shipped_rx_assets_serve_gate_allowlisted_extensions(self):
+        repo = Path(__file__).resolve().parents[1]
+        manifest = json.loads((repo / "patches" / "manifest.json").read_text(encoding="utf-8"))
+        assets = [
+            patch for patch in manifest["patches"]
+            if patch.get("kind") == "asset" and str(patch.get("target", "")).startswith("@module:fluxer_renderer/assets/")
+        ]
+        self.assertTrue(assets, "no renderer asset patches in the shipped manifest")
+        for patch in assets:
+            name = str(patch["target"]).split("/assets/", 1)[1]
+            served = name[:-2] if name.endswith(".z") else name
+            self.assertIn(
+                Path(served).suffix.lower(), FLUXER_ASSET_GATE_EXTS,
+                f"{patch['id']} serves {served!r}; the fluxer-app:// asset gate rejects that extension",
+            )
+            payload = repo / "patches" / patch["file"]
+            self.assertTrue(payload.is_file(), f"{patch['id']} payload missing: {payload}")
 
 
 class BuildAgnosticTests(unittest.TestCase):

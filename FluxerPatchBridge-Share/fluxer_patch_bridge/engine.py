@@ -76,6 +76,22 @@ MODULE_MANIFEST_JSON = "module.json"
 UNPACKED_RENDERER_RELS = ("resources", "app.asar.unpacked", "dist", "renderer")
 _SIGNATURE_TEXT_SUFFIXES = {".js", ".mjs", ".html", ".css", ".json"}
 
+# Extensions the fluxer-app:// asset gate lets through without authorization
+# (the MIME map in Fluxer's main bundle, chunk-AQFROD7B.js: oe()/zs()/un).
+# ".z" and ".bin" are absent from that map. A compressed renderer asset is
+# mirrored under the stripped extension, and the worker's fetchBuf() fetches
+# that stripped URL; if the stripped extension is not allowlisted the gate
+# returns 404. The DFN3 state blob was originally "rx-dfn-states.bin", which
+# made the whole chain worker fail to init ("chain unavailable, RNNoise
+# fallback"), so asset patches are validated against this allowlist.
+FLUXER_ASSET_GATE_EXTS = {
+    ".html", ".htm", ".js", ".mjs", ".css", ".json", ".png", ".jpg", ".jpeg",
+    ".gif", ".webp", ".avif", ".svg", ".ico", ".woff", ".woff2", ".ttf", ".otf",
+    ".mp3", ".mp4", ".webm", ".ogg", ".txt", ".xml", ".webmanifest", ".map",
+    ".onnx", ".wasm",
+}
+RENDERER_ASSET_PREFIX = MODULE_TARGET_PREFIX + "fluxer_renderer/assets/"
+
 # Fluxer downloads its renderer (index.html + assets) as a versioned "module"
 # into %APPDATA%\fluxer\modules\store\fluxer_renderer\<sha256> and serves those
 # files in preference to the copy bundled in resources\app.asar.unpacked.
@@ -198,6 +214,19 @@ def _structure_problem(patch) -> str | None:
         return "launcher patches require output and arguments"
     if patch.kind == "asset" and patch.file is None:
         return "asset patches require a file"
+    if patch.kind == "asset":
+        target = str(patch.target or "").replace("\\", "/")
+        if target.startswith(RENDERER_ASSET_PREFIX):
+            name = target[len(RENDERER_ASSET_PREFIX):]
+            served = name[:-2] if name.endswith(".z") else name
+            extension = Path(served).suffix.lower()
+            if extension not in FLUXER_ASSET_GATE_EXTS:
+                return (
+                    f"renderer asset {name!r} would be served as {served!r}, but the fluxer-app:// "
+                    f"asset gate only serves extensions in its MIME map "
+                    f"({extension or 'no extension'} is not one); use an allowlisted extension "
+                    f"such as .onnx or .wasm for the file name"
+                )
     if patch.kind not in ("diff", "replace", "asar-replace", "launcher", "asset"):
         return f"unsupported patch kind {patch.kind}"
     return None
@@ -394,12 +423,13 @@ def _mirror_renderer_asset(root: Path, module: dict[str, Any] | None, source: Pa
         mirror_target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(source, mirror_target)
         mirrors.append(rel)
-    # Non-".z" companion: the fluxer-app:// asset gate ($s/ee in
-    # chunk-QHGQHHCG.js) only lets through extensions present in its MIME map,
+    # Non-".z" companion: the fluxer-app:// asset gate (oe()/zs() in
+    # chunk-AQFROD7B.js) only lets through extensions present in its MIME map,
     # and ".z" is absent, so the rx-chain worker fetches the stripped ".z" URL.
-    # Store the same compressed bytes under the recognized extension (.wasm /
-    # .onnx / .bin) so the gate passes; payload() still decompresses because it
-    # tests the original ".z" URL.
+    # Store the same compressed bytes under a gate-allowlisted extension
+    # (.wasm / .onnx); payload() still decompresses because it tests the
+    # original ".z" URL. Extensions outside FLUXER_ASSET_GATE_EXTS (e.g. ".bin")
+    # are rejected by _structure_problem for renderer asset patches.
     if rel.endswith(".z"):
         plain_rel = rel[:-2]
         plain_target = mirror_root / plain_rel
