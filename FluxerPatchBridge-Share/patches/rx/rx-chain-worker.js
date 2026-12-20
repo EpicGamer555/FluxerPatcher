@@ -1,15 +1,17 @@
 'use strict';
 // rx-chain-worker.js — runs the neural receive-side denoise chain off the main thread.
-// The overlay pools up to 4 of these workers (one per participant track) so several tracks run on
+// The overlay pools up to 8 of these workers (one per participant track) so several tracks run on
 // parallel threads instead of queueing behind each other in a single worker. ORT sessions load
 // lazily for the selected stages only (GTCRN/DTLN stay unloaded unless enabled) and are warmed once
 // per stage selection.
 // Protocol:
 //   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
-//                    {t:'stages', stages:{dfn,gtcrn,dtln}}   (takes effect on the next block; missing models load lazily)
+//                    {t:'stages', stages:{dfn,gtcrn,dtln}, ack:true, ackId}   (takes effect on the next block;
+//                      missing models load lazily and the worker answers {t:'ack', ackId, ok, message} when ready)
 //                    {t:'attach', id, port:<MessagePort>}   (worklet <-> worker direct channel, no main-thread hop)
 //                    {t:'in', id, q, buf:Float32Array|ArrayBuffer(B*128 float32)}   {t:'kill', id}
 //   worker -> main : {t:'ready', initMs, models:[...]}   {t:'log', line}   {t:'error', id, message}
+//                    {t:'ack', ackId, ok, message}
 //   data channel   : in  {t:'in', id, q, buf}   {t:'kill', id}
 //                    out {t:'out', id, q, buf:Float32Array(B*128), ms}   {t:'error', id, message}
 var urls = null, ort = null, C = null, ready = false, dfnInit = null;
@@ -21,6 +23,7 @@ var loadP = Promise.resolve();
 var loadingNow = false;
 var warmedSig = '';
 var pendingInitStages = null;
+var pendingAcks = [];
 
 function say(line) { try { self.postMessage({ t: 'log', line: String(line) }); } catch (e) {} }
 
@@ -48,7 +51,16 @@ self.onmessage = function (ev) {
   var id = d.id == null ? null : d.id;
   if (d.t === 'stages') {
     stages = normStages(d.stages);
-    if (ready && !modelsReady(stages)) startLoad();
+    pendingInitStages = stages;
+    if (d.ack) {
+      var ackId = d.ackId;
+      var want = sig(stages);
+      var reply = function (ok, message) { try { self.postMessage({ t: 'ack', ackId: ackId, ok: !!ok, message: message ? String(message) : '' }); } catch (e) {} };
+      var okNow = function () { return sig(stages) === want && modelsReady(stages) };
+      if (!ready) pendingAcks.push([ackId, want]);
+      else if (okNow()) reply(true);
+      else startLoad().then(function () { reply(okNow(), okNow() ? '' : 'stage selection changed while loading models'); }, function (e) { reply(false, String((e && e.message) || e)); });
+    } else if (ready && !modelsReady(stages)) startLoad();
     return;
   }
   if (d.t === 'init') { if (d.stages) pendingInitStages = normStages(d.stages); enqueue(function () { return init(d); }, null, null); }
@@ -143,6 +155,7 @@ function startLoad() {
 async function init(d) {
   var t0 = performance.now();
   urls = d.urls;
+  if (pendingInitStages) { stages = pendingInitStages; pendingInitStages = null; }
   importScripts(urls.ort);       // defines `ort` (onnxruntime-web 1.19.2, wasm-only build) on the worker global
   ort = self.ort;
   ort.env.wasm.numThreads = 1;   // no cross-origin isolation: wasm threads unavailable
@@ -153,9 +166,15 @@ async function init(d) {
   importScripts(urls.core);      // defines RxChainCore
   C = self.RxChainCore;
   if (!C) throw new Error('rx-chain-core.js did not define RxChainCore');
-  if (pendingInitStages) { stages = pendingInitStages; pendingInitStages = null; }
   ready = true;
   await startLoad();
+  if (pendingAcks.length) {
+    var acks = pendingAcks; pendingAcks = [];
+    for (var ai = 0; ai < acks.length; ai++) {
+      var okAck = sig(stages) === acks[ai][1] && modelsReady(stages);
+      try { self.postMessage({ t: 'ack', ackId: acks[ai][0], ok: okAck, message: okAck ? '' : 'stage selection changed during worker init' }); } catch (e) {}
+    }
+  }
   self.postMessage({ t: 'ready', initMs: Math.round(performance.now() - t0), models: loadedModels() });
 }
 

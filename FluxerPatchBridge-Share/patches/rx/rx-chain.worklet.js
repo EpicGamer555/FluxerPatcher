@@ -6,7 +6,8 @@
 // Data protocol: {t:'in', q:<first quantum index of block>, buf:Float32Array(B*128)} out;
 //                {t:'out', q, buf, ms} in; {t:'error', message} in (forwarded to the main thread);
 //                {t:'kill', id} out on destroy.
-// Stats (posted on this.port every ~200 quanta): {t:'stats', q, underruns, late, received, msAvg, msMax, errors, ...}.
+// Stats (posted on this.port every ~200 quanta): {t:'stats', q, underruns, late, received, accepted, msAvg, msMax,
+// lagAvg, lagMax, errors, ...}; lag = this.q - block start quantum at result arrival (quanta, deadline = D).
 // Output for input quantum q plays at quantum q+D (fixed delay, so the dry path can be delayed to match).
 // Ring slots are tagged with the block start quantum they hold: if a block is dropped as late the gap
 // plays as one block of silence and audio resumes on the next block (no permanent stall).
@@ -30,6 +31,9 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.lateSlot = 0;   // newer block already holds the slot
     this.received = 0;   // 'out' messages seen
     this.errors = 0;     // worker error messages forwarded to the main thread
+    this.accepted = 0;   // results stored into the ring (played on time)
+    this.lagAvg = 0;     // EWMA of arrival lag in quanta (this.q - block start quantum)
+    this.lagMax = 0;     // worst arrival lag in the current stats window (quanta)
     this.msAvg = 0;      // EWMA of worker inference time per block (ms)
     this.msMax = 0;      // worst block in the current stats window (ms)
     this.uFirst = -1;    // quantum index of the first underrun
@@ -47,11 +51,15 @@ class RxChainProcessor extends AudioWorkletProcessor {
       if (typeof d.ms === 'number' && d.ms >= 0) { this.msAvg = this.msAvg ? this.msAvg * 0.9 + d.ms * 0.1 : d.ms; if (d.ms > this.msMax) this.msMax = d.ms; }
       const q0 = d.q | 0;
       if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }
+      const lag = this.q - q0;  // quanta since the block started; it must arrive before q0 + D
+      if (lag > this.lagMax) this.lagMax = lag;
+      this.lagAvg = this.lagAvg ? this.lagAvg * 0.9 + lag * 0.1 : lag;
       if (q0 + this.D < this.q) { this.late++; this.lateStale++; return; }  // its play-out quantum already passed
       const slot = (q0 % this.cap) / this.B;
       if (this.qtag[slot] > q0) { this.late++; this.lateSlot++; return; }  // a newer block already owns the slot
       this.ring.set(d.buf, slot * this.B * 128);
       this.qtag[slot] = q0;
+      this.accepted++;
     };
     // Messages from the main thread (node.port). Once wired, worker results never come through here;
     // anything that is not wire/destroy is treated as a result for the legacy main-routed path.
@@ -109,8 +117,9 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.q = q + 1;
     if (++this.since >= 200) {
       this.since = 0;
-      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot, msAvg: Math.round(this.msAvg * 100) / 100, msMax: Math.round(this.msMax * 100) / 100, errors: this.errors });
+      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, accepted: this.accepted, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot, msAvg: Math.round(this.msAvg * 100) / 100, msMax: Math.round(this.msMax * 100) / 100, lagAvg: Math.round(this.lagAvg * 100) / 100, lagMax: this.lagMax, errors: this.errors });
       this.msMax = 0;
+      this.lagMax = 0;
     }
     return true;
   }

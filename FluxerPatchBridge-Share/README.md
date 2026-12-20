@@ -66,33 +66,44 @@ that process every stream in sequence:
 
 - An AudioWorklet feeds 128-sample quanta over a `MessageChannel` to a Web
   Worker, which runs onnxruntime-web (wasm) so the main thread stays free.
-  The worklet holds a small look-ahead ring (16 quanta = 43 ms) so a late
-  worker reply does not glitch the stream.
+  The worklet holds a look-ahead ring (48 quanta = 128 ms) so a late worker
+  reply does not glitch the stream.
 - The chain's algorithmic delay is 4,752 samples; the patch delays the dry
-  signal by `4,752 + 16 * 128` samples at 48 kHz (about 142 ms total) so the
+  signal by `4,752 + 48 * 128` samples at 48 kHz (about 227 ms total) so the
   processed and dry paths stay time-aligned when the node is switched off or
   bypassed.
 - By default only **DFN3** runs (the strongest stage; about 5 ms of wasm work
-  per 8 ms audio block). GTCRN and DTLN stay available as gear-panel toggles,
-  but running all three stages is slower than realtime on a single wasm thread
-  and used to leave the call silent while the UI still said "filter active".
-- Each participant track gets its own inference worker (a pool of up to 4, one
-  track per worker) so a group call no longer serialises every track through a
-  single worker; models load lazily per stage selection.
+  per 8 ms audio block). GTCRN and DTLN stay available as gear-panel toggles;
+  all three together fit inside the 8 ms block on this machine (about 3.5 ms
+  measured for four tracks at once).
+- Each participant track gets its own inference worker (a pool of up to 8, one
+  track per worker). A worker is reserved the moment it is handed to a track
+  and only attaches after it has acknowledged that the selected stage models
+  are loaded, so re-selecting stages (which re-arms every track at once) never
+  gives two tracks the same worker and never queues audio blocks behind a model
+  load. Demoting one track no longer terminates its worker; only a stalled
+  worker is retired.
 - If the chain cannot start (old Chromium without `DecompressionStream`, load
   failure, init timeout) the overlay falls back to the RNNoise engine from 0.2
-  for the whole chain. If a track cannot keep realtime (two consecutive worklet
-  stats windows with more than 12% underruns after a 3 s grace period) only
-  that track is demoted to RNNoise; other tracks keep their neural chain.
+  for the whole chain. If a track cannot keep realtime only that track is
+  demoted to RNNoise; other tracks keep their neural chain. The watchdog waits
+  6 s after attach, needs 3 consecutive stats windows with more than 20 %
+  missing quanta, and separates causes: when the worker's own inference time
+  exceeds 60 % of the 8 ms block it trims the track to DFN3 first and only uses
+  RNNoise when a single stage is still too slow; results that are merely late
+  while inference is fast are logged once and never demote. A chain that stops
+  reporting stats for 2.5 s is re-armed automatically.
 - The same controls apply: Settings -> Voice and Video -> Voice channels ->
   Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
-  `window.__fluxerRxNS.version` is `8`, `window.__fluxerRxNS.engine()` reports
+  `window.__fluxerRxNS.version` is `9`, `window.__fluxerRxNS.engine()` reports
   `{name, chainBroken, chainSlow}`, `chainStats()` returns the last worklet
-  statistics (`q, underruns, late, received, msAvg, msMax, errors, ...`) and
-  `diagnostics()` / `diagnosticsText()` return the engine, per-track state,
-  worker pool and recent `[ReceiveNS]` log lines. The panel's **Copy log**
-  button copies that report to the clipboard; the lines are also kept in a
-  300-entry ring (persisted in `localStorage` where the page allows it).
+  statistics (`q, underruns, late, lateStale, received, accepted, lagAvg,
+  lagMax, msAvg, msMax, errors, ...`) and `diagnostics()` /
+  `diagnosticsText()` return the engine, per-track state, worker pool and recent
+  `[ReceiveNS]` log lines. The panel's **Copy log** button copies that report to
+  the clipboard; the lines are also kept in a 300-entry ring. Fluxer deletes
+  `window.localStorage` during boot, so the overlay captures the Storage handle
+  once at startup and falls back to an in-memory store when the page has none.
 - Files: the `receive-noise-suppression-overlay-rx-chain*` patches rewrite the
   overlay script in `index.html`, and eleven `kind: "asset"` patches install
   `assets/rx-*.js|mjs|z` into the `fluxer_renderer` module (about 17 MB;
