@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.11"
+set "VERSION=0.5.12"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,18 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.12 highlight - dB meter + Voice & Video settings crash fix.
+echo The rx overlay (v10) now measures how much the filter actually cuts:
+echo AnalyserNode taps before and after the chain, sampled every 400 ms.
+echo The pill reads e.g. "Noise cancel (others): ON . active . DFN3 . -18.4 dB"
+echo (also in the panel status line, diagnostics() and
+echo __fluxerRxNS.reduction()). It stays hidden under -62 dBFS input and
+echo holds the last value for 3 s after speech stops.
+echo Opening Settings - Voice and Video no longer crashes the renderer:
+echo the Noise suppression switch read bare localStorage, which Fluxer
+echo deletes during boot; it now asks window.__fluxerRxNS.isEnabled() /
+echo setEnabled(), so the switch survives. 35 patches total.
 echo.
 echo 0.5.11 highlight - re-pinned for Fluxer build 2026.1220.80308.
 echo That build preloads one of its six fonts with fetchpriority="low"
