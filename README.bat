@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.12"
+set "VERSION=0.5.13"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,15 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.13 highlight - re-pinned for Fluxer build 2026.1220.190833 (renderer 50ca22e4).
+echo Fluxer auto-updated the renderer module a few hours after 0.5.12, which
+echo served a fresh unpatched index.html and made the rx overlay disappear.
+echo All 35 patches are now re-pinned onto the new module: the six chunk
+echo hashes moved (for example 54543df4 had become 8d4b7bc9, 16e7ecd9 had
+echo become 5c8a3700), so the old pins stay in *_alt and the new chain
+echo terminals are pinned. Overlay v10 (dB meter) and the Voice & Video
+echo crash fix come along unchanged. 35 patches total.
 echo.
 echo 0.5.12 highlight - dB meter + Voice & Video settings crash fix.
 echo The rx overlay (v10) now measures how much the filter actually cuts:
