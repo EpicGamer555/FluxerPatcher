@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.10"
+set "VERSION=0.5.11"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,15 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.11 highlight - re-pinned for Fluxer build 2026.1220.80308.
+echo That build preloads one of its six fonts with fetchpriority="low"
+echo already, so the index-boot-and-pwa-cleanup patch no longer matched
+echo (check: FAIL index-boot-and-pwa-cleanup) and the overlay vanished
+echo after the update. Each of the five remaining font links is now
+echo edited by URL and the whole index.html chain is re-hashed for the
+echo new build; the old 9ffb build (2026.1219.232135) stays valid as
+echo an alt pin.
 echo.
 echo 0.5.10 highlight - fixes the "too slow" fallback that hit every
 echo call in 0.5.9: re-selecting stages gave every track the SAME
