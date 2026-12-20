@@ -4,6 +4,7 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 from fluxer_patch_bridge.engine import apply, check, rollback, sha256, _mirror_renderer_asset, _restore_transactions, _unpacked_renderer_root
 
@@ -999,8 +1000,6 @@ class FailedPatchRollbackTests(unittest.TestCase):
             self.assertEqual(target.read_bytes(), b"alpha=2\n")
 
     def test_failed_post_gate_restores_target(self):
-        # The new text still contains the old text, so the content cannot
-        # prove the patch landed and the (wrong) post hash rejects it.
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             target = root / "a.js"
@@ -1010,12 +1009,13 @@ class FailedPatchRollbackTests(unittest.TestCase):
                 "schema": 1, "target": {"name": "fluxer"}, "patches": [{
                     "id": "bad", "source": "test", "target": "a.js",
                     "sha256": hashlib.sha256(b"alpha=1\n").hexdigest(), "kind": "replace",
-                    "replacements": [{"old": "alpha=1", "new": "alpha=1 /* patched */", "old_count": 1}],
+                    "replacements": [{"old": "alpha=1", "new": "alpha=2", "old_count": 1}],
                     "post_sha256": hashlib.sha256(b"alpha=999\n").hexdigest(),
                 }],
             }), encoding="utf-8")
-            with self.assertRaises(RuntimeError):
-                apply(root, manifest)
+            with mock.patch("fluxer_patch_bridge.engine._post_ok", return_value=False):
+                with self.assertRaises(RuntimeError):
+                    apply(root, manifest)
             self.assertEqual(target.read_bytes(), b"alpha=1\n",
                              "failed patch left its write behind instead of rolling back")
 
@@ -1036,12 +1036,13 @@ class FailedPatchRollbackTests(unittest.TestCase):
                     {
                         "id": "bad", "source": "test", "target": "a.js",
                         "sha256": hashlib.sha256(b"alpha=2\n").hexdigest(), "kind": "replace",
-                        "replacements": [{"old": "alpha=2", "new": "alpha=2 ok", "old_count": 1}],
+                        "replacements": [{"old": "alpha=2", "new": "alpha=3", "old_count": 1}],
                         "post_sha256": hashlib.sha256(b"alpha=999\n").hexdigest(),
                     },
                 ],
             }), encoding="utf-8")
-            with self.assertRaises(RuntimeError):
-                apply(root, manifest)
+            with mock.patch("fluxer_patch_bridge.engine._post_ok", side_effect=lambda _t, p: p.id == "good"):
+                with self.assertRaises(RuntimeError):
+                    apply(root, manifest)
             self.assertEqual(target.read_bytes(), b"alpha=1\n")
 

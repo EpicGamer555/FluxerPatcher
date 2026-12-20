@@ -62,6 +62,22 @@ class ReplacementTests(unittest.TestCase):
         self.assertIsNone(replacement_problem("alpha=1", changes))
         self.assertEqual(change_state(apply_change(apply_change("alpha=1", changes[0]), changes[1]), changes[1]), APPLIED)
 
+    def test_change_state_when_old_is_substring_of_new(self):
+        change = {
+            "old": "noiseSuppressionBackendPrefV1=null;",
+            "new": "noiseSuppressionBackendPrefV1=null;receiveNoiseSuppression=!0;",
+            "old_count": 1,
+        }
+        before = "a=1;noiseSuppressionBackendPrefV1=null;b=2;"
+        after = apply_change(before, change)
+        self.assertEqual(change_state(before, change), READY)
+        self.assertEqual(change_state(after, change), APPLIED)
+
+        multi = {"old": "x=1;", "new": "x=1;y=2;", "old_count": 2}
+        self.assertEqual(change_state("x=1; x=1;", multi), READY)
+        self.assertEqual(change_state("x=1;y=2; x=1;", multi), MISSING)
+        self.assertEqual(change_state("x=1;y=2; x=1;y=2;", multi), APPLIED)
+
 
 if __name__ == "__main__":
     unittest.main()

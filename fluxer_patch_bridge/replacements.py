@@ -72,6 +72,20 @@ def apply_change(text: str, change: dict[str, Any]) -> str:
     return text.replace(str(change.get("old", "")), str(new))
 
 
+def new_text_count(text: str, change: dict[str, Any]) -> int:
+    """Number of places the replacement's ``new`` text appears in ``text``."""
+    new = change.get("new")
+    if not isinstance(new, str) or new == "":
+        return 0
+    if not is_regex(change) and "{{" not in new:
+        return text.count(new)
+    literal_parts = REF_RE.split(new)[0::2]
+    pattern = ".*?".join(re.escape(part) for part in literal_parts if part != "")
+    if not pattern:
+        return 0
+    return sum(1 for _ in re.finditer(pattern, text, re.DOTALL))
+
+
 def new_text_present(text: str, change: dict[str, Any]) -> bool:
     """True when the replacement's ``new`` text already appears in ``text``.
 
@@ -79,31 +93,28 @@ def new_text_present(text: str, change: dict[str, Any]) -> bool:
     different minified identifier still matches.  A deletion (empty ``new``)
     is present once the old text is gone.
     """
-    new = change.get("new")
-    if not isinstance(new, str):
-        return False
-    if new == "":
+    if change.get("new") == "":
         return change_count(text, change) == 0
-    if not is_regex(change) and "{{" not in new:
-        return new in text
-    literal_parts = REF_RE.split(new)[0::2]
-    pattern = ".*?".join(re.escape(part) for part in literal_parts if part != "")
-    if not pattern:
-        return False
-    return re.search(pattern, text, re.DOTALL) is not None
+    return new_text_count(text, change) > 0
 
 
 def change_state(text: str, change: dict[str, Any]) -> str:
     """Classify one replacement entry against the current file content."""
     count = change_count(text, change)
     expected = change.get("old_count")
+    if is_deletion(change):
+        if count == 0:
+            return APPLIED
+        if expected is None or count == int(expected):
+            return READY
+        return MISSING
+    new_count = new_text_count(text, change)
+    if new_count > 0:
+        if expected is None or new_count >= int(expected):
+            return APPLIED
+        return MISSING
     if count > 0 and (expected is None or count == int(expected)):
         return READY
-    if new_text_present(text, change):
-        return APPLIED
-    if count > 0:
-        # The old text occurs, but not the declared number of times.
-        return MISSING
     return MISSING
 
 
