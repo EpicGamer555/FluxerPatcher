@@ -80,7 +80,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
       const block = this.inBuf;
       this.inBuf = new Float32Array(block.length);
       this.inFill = 0;
-      this.data.postMessage({ t: 'in', q: q - this.B + 1, buf: block }, [block.buffer]);
+      this.data.postMessage({ t: 'in', id: this.id, q: q - this.B + 1, buf: block }, [block.buffer]);
     }
     const src = q - this.D;
     if (out) {

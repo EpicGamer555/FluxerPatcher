@@ -66,20 +66,26 @@ that process every stream in sequence:
 
 - An AudioWorklet feeds 128-sample quanta over a `MessageChannel` to a Web
   Worker, which runs onnxruntime-web (wasm) so the main thread stays free.
-  The worklet holds a small look-ahead ring (default 12 quanta = 32 ms) so a
-  late worker reply does not glitch the stream.
+  The worklet holds a small look-ahead ring (16 quanta = 43 ms) so a late
+  worker reply does not glitch the stream.
 - The chain's algorithmic delay is 4,752 samples; the patch delays the dry
-  signal by `4,752 + 12 * 128` samples at 48 kHz (about 130 ms total) so the
+  signal by `4,752 + 16 * 128` samples at 48 kHz (about 142 ms total) so the
   processed and dry paths stay time-aligned when the node is switched off or
   bypassed.
+- By default only **DFN3** runs (the strongest stage; about 5 ms of wasm work
+  per 8 ms audio block). GTCRN and DTLN stay available as gear-panel toggles,
+  but running all three stages is slower than realtime on a single wasm thread
+  and used to leave the call silent while the UI still said "filter active".
 - If the chain cannot start (old Chromium without `DecompressionStream`, load
-  failure, init timeout) the overlay falls back to the RNNoise engine from 0.2
-  automatically, and the Settings label says which engine is active.
+  failure, init timeout) or cannot keep realtime (two consecutive worklet
+  stats windows with more than 12% underruns after a 3 s grace period) the
+  overlay falls back to the RNNoise engine from 0.2 automatically, and the
+  Settings label / `engine().name` show RNNoise.
 - The same controls apply: Settings -> Voice and Video -> Voice channels ->
   Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
-  `window.__fluxerRxNS.version` is `5`, `window.__fluxerRxNS.engine()` reports
-  `{name, chainBroken}` and `window.__fluxerRxNS.chainStats()` returns the last
-  worklet statistics (`q, underruns, late, received, ...`).
+  `window.__fluxerRxNS.version` is `7`, `window.__fluxerRxNS.engine()` reports
+  `{name, chainBroken, chainSlow}` and `window.__fluxerRxNS.chainStats()`
+  returns the last worklet statistics (`q, underruns, late, received, ...`).
 - Files: the `receive-noise-suppression-overlay-rx-chain` patch rewrites the
   overlay script in `index.html`, and eleven `kind: "asset"` patches install
   `assets/rx-*.js|mjs|z` into the `fluxer_renderer` module (about 17 MB;
