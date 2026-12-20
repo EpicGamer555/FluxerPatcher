@@ -47,7 +47,14 @@ TELEMETRY_SIGNATURES = (
     "sentry.io",
     "Sentry.init",
     "@sentry/",
-    "crashReporter",
+    # Electron's crashReporter API, not Fluxer's own CrashReporter UI module
+    # (its renderer names a logger/module "CrashReporter" without calling the
+    # Electron API -- a bare word match would be a false positive).
+    "crashReporter.start(",
+    "crashReporter.addExtraParameter",
+    "crashReporter.getParameters",
+    "crashReporter.getExtraParameters",
+    "crashReporter.setPath",
     "uploadToServer",
     "submitURL",
     "posthog",
@@ -154,6 +161,7 @@ class Plan:
         self.original_size = self.source_path.stat().st_size
         self.original_sha = sha256_file(self.source_path)
         self.version = ""
+        self.warnings: list[str] = []
         self.required: dict[str, dict[str, Any]] = {}
         self.kept: list[str] = []
         self.pruned: dict[str, int] = {}
@@ -200,15 +208,18 @@ class Plan:
         if version_entry is not None:
             self.version = str(json.loads(self.archive.data_for(version_entry).decode("utf-8")).get("buildVersion", ""))
         lock = _load_lock()
+        # The lock records the build that was reviewed, but the slim plan is
+        # derived from this archive's own content (kept packages, shims,
+        # telemetry audit), so a newer Fluxer build is a warning, not a stop.
         if lock.get("app_asar_sha256") and lock["app_asar_sha256"] != self.original_sha:
-            raise RuntimeError(
-                "this app.asar is not the reviewed Fluxer build "
-                f"({self.version}); expected sha256 {lock['app_asar_sha256']}, got {self.original_sha}. "
-                "Refusing to rewrite an unreviewed archive."
+            self.warnings.append(
+                f"app.asar sha256 {self.original_sha[:16]}… is not the reviewed build "
+                f"({str(lock['app_asar_sha256'])[:16]}…, version {lock.get('version') or '?'}); "
+                "the slim plan was re-derived from this archive's own content"
             )
         if lock.get("version") and self.version != lock["version"]:
-            raise RuntimeError(
-                f"app.asar version {self.version!r} does not match reviewed version {lock['version']!r}"
+            self.warnings.append(
+                f"app.asar version {self.version!r} differs from the reviewed version {lock['version']!r}"
             )
 
         names = self._package_names()
@@ -358,6 +369,7 @@ class Plan:
             ),
             f"vanilla shims (*): {', '.join(self.shimmed) if self.shimmed else 'none'}",
         ]
+        lines.extend("note: " + warning for warning in self.warnings)
         lines.append("pruned packages (bytes of packed code removed):")
         for package, size in sorted(self.pruned.items(), key=lambda kv: -kv[1]):
             lines.append(f"  {size:>9,}  {package}")

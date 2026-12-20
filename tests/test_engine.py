@@ -870,3 +870,178 @@ class MirrorTests(unittest.TestCase):
             self.assertEqual(txn, {}, "non-renderer module recorded a mirror")
             self.assertFalse((unpacked / "some-font.ttf.z").exists(), "non-renderer asset mirrored")
 
+
+class BuildAgnosticTests(unittest.TestCase):
+    """A new Fluxer build renames minified identifiers and chunk file names and
+    changes file hashes; patches must be validated by their replacement content,
+    not by stale hash pins."""
+
+    def _root(self, tmp):
+        root = Path(tmp)
+        (root / "a.js").write_bytes(b'x(){tickHost(e){(0,tt.IS)(e,"tickHost.nowMs"),z=1}\n')
+        return root
+
+    def _manifest(self, root, replacements, target="a.js", **extra):
+        manifest = root / "m.json"
+        patch = {
+            "id": "regex", "source": "test", "target": target,
+            "sha256": "0" * 64, "kind": "replace",
+            "replacements": replacements, "post_sha256": "f" * 64,
+        }
+        patch.update(extra)
+        manifest.write_text(json.dumps({
+            "schema": 1, "target": {"name": "fluxer", "version": "9"},
+            "patches": [patch],
+        }), encoding="utf-8")
+        return manifest
+
+    def test_regex_replacement_keeps_the_builds_identifier(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            manifest = self._manifest(root, [{
+                "old_regex": r'tickHost\(e\)\{\(0,([\w$]+)\.IS\)\(e,"tickHost\.nowMs"\),',
+                "new": 'tickHost(e){if(document.hidden)return;(0,{{1}}.IS)(e,"tickHost.nowMs"),',
+                "old_count": 1,
+            }])
+            self.assertEqual(
+                check(root, manifest),
+                ["OK   regex: replacement text matches this build (hash pins are advisory)"],
+            )
+            apply(root, manifest)
+            content = (root / "a.js").read_text(encoding="utf-8")
+            self.assertIn('if(document.hidden)return;(0,tt.IS)(e,"tickHost.nowMs"),', content)
+            # Idempotent: a second check/apply on the same build is a no-op.
+            self.assertIn("already applied", check(root, manifest)[0])
+            apply(root, manifest)
+            self.assertEqual((root / "a.js").read_text(encoding="utf-8"), content)
+
+    def test_changed_code_is_reported_as_missing(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            manifest = self._manifest(root, [{
+                "old": "this code no longer exists),",
+                "new": "whatever",
+                "old_count": 1,
+            }])
+            lines = check(root, manifest)
+            self.assertTrue(lines[0].startswith("FAIL regex: this Fluxer build changed the code"), lines)
+            with self.assertRaises(RuntimeError):
+                apply(root, manifest)
+
+    def test_partially_applied_patch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = self._root(tmp)
+            manifest = self._manifest(root, [
+                {"old": 'tickHost(e){(0,tt.IS)', "new": 'tickHost(e){if(x)return;(0,tt.IS)', "old_count": 1},
+                {"old": "z=1}", "new": "z=2}", "old_count": 1},
+            ])
+            # Apply only the first replacement the way a stale build would.
+            (root / "a.js").write_bytes(
+                b'x(){tickHost(e){if(x)return;(0,tt.IS)(e,"tickHost.nowMs"),z=1}\n'
+            )
+            lines = check(root, manifest)
+            self.assertTrue(lines[0].startswith("FAIL regex: only part of this patch is present"), lines)
+
+    def test_asar_chunk_renamed_by_build_is_found_by_content(self):
+        from fluxer_patch_bridge.asar import Archive, build_archive
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "resources").mkdir()
+            archive_path = root / "resources" / "app.asar"
+            original = build_archive({
+                "dist/main/chunks/chunk-NEWHASH123.js": b"mde=[1,2,3];\n",
+                "dist/main/chunks/other.js": b"keep\n",
+            }, {})
+            archive_path.write_bytes(original)
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"},
+                "patches": [{
+                    "id": "asar", "source": "test", "target": "resources/app.asar",
+                    "sha256": "0" * 64, "kind": "asar-replace",
+                    "inner": "dist/main/chunks/chunk-GONE.js",  # the old build's chunk name
+                    "replacements": [{"old": "mde=[1,2,3];", "new": "mde=[1];", "old_count": 1}],
+                    "post_sha256": "f" * 64,
+                }],
+            }), encoding="utf-8")
+            self.assertEqual(
+                check(root, manifest),
+                ["OK   asar: replacement text matches this build (hash pins are advisory)"],
+            )
+            apply(root, manifest)
+            archive = Archive.read(archive_path)
+            self.assertEqual(archive.verify_integrity(), [])
+            entries = dict(archive.iter_entries())
+            self.assertIn(b"mde=[1];", archive.data_for(entries["dist/main/chunks/chunk-NEWHASH123.js"]))
+            self.assertIn(b"keep", archive.data_for(entries["dist/main/chunks/other.js"]))
+
+
+class FailedPatchRollbackTests(unittest.TestCase):
+    """A patch that fails its post gate must roll back its own write."""
+
+    def test_wrong_post_hash_still_applies_when_content_matches(self):
+        # Hash pins are advisory across Fluxer builds: the content decides.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "a.js"
+            target.write_bytes(b"alpha=1\n")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                    "id": "ok", "source": "test", "target": "a.js",
+                    "sha256": hashlib.sha256(b"alpha=1\n").hexdigest(), "kind": "replace",
+                    "replacements": [{"old": "alpha=1", "new": "alpha=2", "old_count": 1}],
+                    "post_sha256": hashlib.sha256(b"alpha=999\n").hexdigest(),
+                }],
+            }), encoding="utf-8")
+            apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"alpha=2\n")
+
+    def test_failed_post_gate_restores_target(self):
+        # The new text still contains the old text, so the content cannot
+        # prove the patch landed and the (wrong) post hash rejects it.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "a.js"
+            target.write_bytes(b"alpha=1\n")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [{
+                    "id": "bad", "source": "test", "target": "a.js",
+                    "sha256": hashlib.sha256(b"alpha=1\n").hexdigest(), "kind": "replace",
+                    "replacements": [{"old": "alpha=1", "new": "alpha=1 /* patched */", "old_count": 1}],
+                    "post_sha256": hashlib.sha256(b"alpha=999\n").hexdigest(),
+                }],
+            }), encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"alpha=1\n",
+                             "failed patch left its write behind instead of rolling back")
+
+    def test_failed_chain_member_rolls_back_earlier_members(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            target = root / "a.js"
+            target.write_bytes(b"alpha=1\n")
+            manifest = root / "m.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"}, "patches": [
+                    {
+                        "id": "good", "source": "test", "target": "a.js",
+                        "sha256": hashlib.sha256(b"alpha=1\n").hexdigest(), "kind": "replace",
+                        "replacements": [{"old": "alpha=1", "new": "alpha=2", "old_count": 1}],
+                        "post_sha256": hashlib.sha256(b"alpha=2\n").hexdigest(),
+                    },
+                    {
+                        "id": "bad", "source": "test", "target": "a.js",
+                        "sha256": hashlib.sha256(b"alpha=2\n").hexdigest(), "kind": "replace",
+                        "replacements": [{"old": "alpha=2", "new": "alpha=2 ok", "old_count": 1}],
+                        "post_sha256": hashlib.sha256(b"alpha=999\n").hexdigest(),
+                    },
+                ],
+            }), encoding="utf-8")
+            with self.assertRaises(RuntimeError):
+                apply(root, manifest)
+            self.assertEqual(target.read_bytes(), b"alpha=1\n")
+

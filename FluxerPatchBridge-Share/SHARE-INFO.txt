@@ -28,9 +28,9 @@ To use it
 
 What you need on your side
 -------------------------
-- Your own Fluxer build 2026.1213.22759, compatible through 2026.1214.0.
-  Every file change is SHA-256 pinned and the manifest is version-pinned, so
-  a different build is refused by design rather than patched blindly.
+- Any Fluxer build: patches are validated against the content they edit
+  (hash pins are advisory), and a patch whose target code changed is
+  reported and refused rather than applied blindly.
 - Write access to that Fluxer folder (the bridge writes a backup there).
 
 Notes

@@ -9,6 +9,7 @@ from typing import Any
 
 from .asar import Archive, replace_in_archive
 from .models import Patch
+from .replacements import APPLIED, READY, apply_change, change_state, replacement_problem
 
 # Developer flags: GPU selection (iGPU / hardware GPU) and video encoding/decoding.
 # They take effect in the generated launcher .bat files: the matching Chromium
@@ -226,20 +227,7 @@ def load_manifest(path: Path) -> tuple[dict[str, Any], list[Patch]]:
 
 def _replacement_problem(text: str, replacements: list[dict[str, Any]]) -> str | None:
     """Return the first mismatch for a list of text replacements, or None."""
-    seen = text
-    for change in replacements:
-        old = change.get("old")
-        new = change.get("new")
-        if not isinstance(old, str) or not old or not isinstance(new, str):
-            return "replacement entries require non-empty old and new text"
-        occurrences = seen.count(old)
-        if occurrences == 0:
-            return f"replacement text was not found: {old[:80]!r}"
-        expected = change.get("old_count")
-        if expected is not None and occurrences != int(expected):
-            return f"expected {expected} occurrence(s), found {occurrences}: {old[:80]!r}"
-        seen = seen.replace(old, new)
-    return None
+    return replacement_problem(text, replacements)
 
 
 def _refresh_openasar_state(root: Path, asar_path: Path) -> None:
@@ -524,35 +512,71 @@ def _simulate_chain(content: str, chain: list) -> dict[str, str]:
     """Walk a target's patch chain over its current content.
 
     Hash pins cannot order a chain whose pre-states were pinned against a
-    different renderer build, so ordering falls back to manifest order and
-    validation to the replacement text itself. Each patch is verdicted as:
-    ``ready`` (its old text is present now), ``applied`` (its new text is
-    present and its old text is gone), or ``queued`` (an earlier chain member
-    still has to run and will produce this patch's old text).
+    different Fluxer build, so ordering falls back to manifest order and
+    validation to the replacement text itself. Each patch is verdicted as
+    ``ready`` (its old text matches and applying it gives the next state),
+    ``applied`` (its new text is already there), ``partial`` (some of its
+    replacements are applied, some still match) or ``missing`` (this build
+    changed the code the patch edits).
     """
     verdicts: dict[str, str] = {}
     for patch in chain:
         if not patch.enabled or not patch.replacements:
             continue
-        pending_old = pending_new = False
-        for change in patch.replacements:
-            old, new = change.get("old", ""), change.get("new", "")
-            expected = change.get("old_count")
-            count = content.count(old) if old else 0
-            if count == 0 or (expected is not None and count != int(expected)):
-                if old and count == 0 and new and new in content:
-                    pending_new = True
-                else:
-                    pending_old = True
-        if not pending_old and not pending_new:
+        states = [change_state(content, change) for change in patch.replacements]
+        if all(state == READY for state in states):
             verdicts[patch.id] = "ready"
             for change in patch.replacements:
-                content = content.replace(change["old"], change["new"])
-        elif pending_old and not pending_new:
-            verdicts[patch.id] = "queued"
-        else:
+                content = apply_change(content, change)
+        elif all(state == APPLIED for state in states):
             verdicts[patch.id] = "applied"
+        elif any(state == READY for state in states) and any(state == APPLIED for state in states):
+            verdicts[patch.id] = "partial"
+        else:
+            verdicts[patch.id] = "missing"
     return verdicts
+
+
+_ASAR_TEXT_SUFFIXES = (".js", ".cjs", ".mjs")
+
+
+def _asar_text_entries(archive) -> list[tuple[str, str]]:
+    entries: list[tuple[str, str]] = []
+    for path, entry in archive.iter_entries():
+        if entry.get("unpacked") or not path.endswith(_ASAR_TEXT_SUFFIXES):
+            continue
+        try:
+            entries.append((path, archive.data_for(entry).decode("utf-8", "replace")))
+        except (ValueError, UnicodeDecodeError):
+            continue
+    return entries
+
+
+def _resolve_asar_inner(archive, patch) -> tuple[str, str] | None:
+    """Find the packed text file an asar-replace patch targets.
+
+    Bundlers put content hashes in chunk file names (chunk-SB6T4XAL.js), so
+    the path pinned in the manifest changes on every Fluxer build. When the
+    pinned entry is gone, fall back to the one packed text file whose content
+    matches (or already reflects) the patch's replacements.
+    """
+    entries = dict(archive.iter_entries())
+    inner = str(patch.inner) if patch.inner else ""
+    entry = entries.get(inner)
+    if entry is not None and not entry.get("unpacked"):
+        try:
+            return inner, archive.data_for(entry).decode("utf-8")
+        except (ValueError, UnicodeDecodeError):
+            pass
+    replacements = list(patch.replacements or [])
+    if not replacements:
+        return None
+    matches = [
+        (path, text)
+        for path, text in _asar_text_entries(archive)
+        if all(change_state(text, change) in (READY, APPLIED) for change in replacements)
+    ]
+    return matches[0] if len(matches) == 1 else None
 
 
 def _replacement_problem_source(root: Path, target: Path, patch: Patch) -> str | None:
@@ -560,25 +584,57 @@ def _replacement_problem_source(root: Path, target: Path, patch: Patch) -> str |
     try:
         if patch.kind == "asar-replace":
             archive = Archive.read(target)
-            entries = dict(archive.iter_entries())
-            entry = entries.get(str(patch.inner))
-            if entry is None:
+            inner = _resolve_asar_inner(archive, patch)
+            if inner is None:
                 return f"archive path does not exist: {patch.inner}"
-            if entry.get("unpacked"):
-                return f"archive path is unpacked, not patchable in place: {patch.inner}"
-            return _replacement_problem(archive.data_for(entry).decode("utf-8"), patch.replacements or [])
+            return _replacement_problem(inner[1], patch.replacements or [])
         return _replacement_problem(target.read_bytes().decode("utf-8"), patch.replacements or [])
     except (OSError, ValueError, UnicodeDecodeError) as error:
         return f"cannot read replacement source: {error}"
 
 
-def _signature_verdicts(target: Path, chain: list) -> dict[str, str]:
-    """Simulate a remapped target's chain over its current content."""
+def _content_verdict(target: Path, patch, chain: list) -> str | None:
+    """Verdict from the target's actual content, ignoring stale hash pins."""
     try:
-        content = target.read_text(encoding="utf-8", errors="replace")
-    except (OSError, UnicodeDecodeError):
-        return {}
-    return _simulate_chain(content, chain)
+        if patch.kind == "asar-replace":
+            archive = Archive.read(target)
+            inner = _resolve_asar_inner(archive, patch)
+            if inner is None:
+                return None
+            inner_chain = [item for item in chain if item.kind == "asar-replace"] or [patch]
+            return _simulate_chain(inner[1], inner_chain).get(patch.id)
+        if patch.kind == "replace":
+            content = target.read_text(encoding="utf-8", errors="replace")
+            return _simulate_chain(content, chain or [patch]).get(patch.id)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+    return None
+
+
+def _content_applied(target: Path, patch) -> bool:
+    """True when every replacement of the patch is reflected in the target's content."""
+    replacements = list(patch.replacements or [])
+    if not replacements:
+        return False
+    try:
+        if patch.kind == "asar-replace":
+            archive = Archive.read(target)
+            inner = _resolve_asar_inner(archive, patch)
+            text = inner[1] if inner is not None else None
+        else:
+            text = target.read_text(encoding="utf-8", errors="replace")
+    except (OSError, ValueError, UnicodeDecodeError):
+        return False
+    if text is None:
+        return False
+    return all(change_state(text, change) == APPLIED for change in replacements)
+
+
+def _post_ok(target: Path, patch) -> bool:
+    """Accept a written target when its hash or its content proves the patch applied."""
+    if sha256(target) in _post_hashes(patch):
+        return True
+    return _content_applied(target, patch)
 
 
 def _module_declares(module_dir: Path, rel: str) -> bool:
@@ -604,16 +660,11 @@ def _asset_payload_problem(patch) -> str | None:
     return None
 
 
-def _asset_verdict(root: Path, patch, version: str) -> str:
+def _asset_verdict(root: Path, patch) -> str:
     """Verdict line for an asset patch (installs a file into the app/module)."""
     problem = _structure_problem(patch) or _asset_payload_problem(patch)
     if problem:
         return f"FAIL {patch.id}: {problem}"
-    if patch.compatible:
-        low = patch.compatible.get("min")
-        high = patch.compatible.get("max")
-        if low and version < low or high and version >= high:
-            return f"FAIL {patch.id}: Fluxer version {version} is outside compatibility range"
     try:
         target, module = resolve_target(root, str(patch.target))
     except (FileNotFoundError, ValueError) as error:
@@ -637,7 +688,6 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
     if not root.is_dir():
         raise ValueError(f"Fluxer root must exist and be a folder: {root}")
     data, patches = load_manifest(manifest)
-    version = str(data["target"].get("version", "0"))
     messages: list[str] = []
     launcher_extra = developer_launcher_arguments(flags)
     for patch in patches:
@@ -645,7 +695,7 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
             messages.append(f"SKIP {patch.id}: disabled")
             continue
         if patch.kind == "asset":
-            messages.append(_asset_verdict(root, patch, version))
+            messages.append(_asset_verdict(root, patch))
             continue
         chains = _target_chains(root, patches)
         try:
@@ -662,43 +712,43 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
         if actual in _post_hashes(patch):
             messages.append(f"OK   {patch.id}: already applied")
             continue
-        if actual not in _patch_pre_states(patch):
+        if patch.kind != "launcher" and actual not in _patch_pre_states(patch):
             chain = chains.get(str(target), [])
             behind = _queued_behind(chain, patch, actual)
-            if remapped:
-                verdict = _signature_verdicts(target, chain).get(patch.id, "failed")
-                if verdict == "ready":
-                    messages.append(
-                        f"OK   {patch.id}: signature remap -> {location}; replacement text validated"
-                        " (stale hash pins are ignored for this build)"
-                    )
+            if behind is None:
+                if _patch_covered(chain, patch, actual):
+                    messages.append(f"OK   {patch.id}: already applied (covered by chain)")
                     continue
-                if verdict == "queued":
-                    messages.append(
-                        f"OK   {patch.id}: signature remap -> {location}; queued behind earlier chain members"
-                    )
+                verdict = _content_verdict(target, patch, chain)
+                if verdict == "ready":
+                    if remapped:
+                        messages.append(
+                            f"OK   {patch.id}: signature remap -> {location}; replacement text validated"
+                            " (stale hash pins are ignored for this build)"
+                        )
+                    else:
+                        messages.append(
+                            f"OK   {patch.id}: replacement text matches this build (hash pins are advisory)"
+                        )
                     continue
                 if verdict == "applied":
-                    messages.append(f"OK   {patch.id}: already applied (signature remap -> {location})")
+                    prefix = f"signature remap -> {location}; " if remapped else ""
+                    messages.append(f"OK   {patch.id}: already applied ({prefix}content match)")
                     continue
-                messages.append(
-                    f"FAIL {patch.id}: signature remap -> {location} but the replacement text was not found there"
-                )
-                continue
-            if behind is None:
-                if _patch_covered(chains.get(str(target), []), patch, actual):
-                    messages.append(f"OK   {patch.id}: already applied (covered by chain)")
+                if verdict == "partial":
+                    messages.append(
+                        f"FAIL {patch.id}: only part of this patch is present in {location}; "
+                        "restore the original file and re-apply"
+                    )
+                    continue
+                if verdict == "missing":
+                    messages.append(
+                        f"FAIL {patch.id}: this Fluxer build changed the code the patch edits "
+                        f"({location}); update the patch pattern or wait for a bridge update"
+                    )
                     continue
                 messages.append(f"FAIL {patch.id}: hash mismatch (expected {patch.sha256}, got {actual})")
                 continue
-            if patch.compatible:
-                low = patch.compatible.get("min")
-                high = patch.compatible.get("max")
-                if low and version < low or high and version >= high:
-                    messages.append(
-                        f"FAIL {patch.id}: Fluxer version {version} is outside compatibility range"
-                    )
-                    continue
             problem = _structure_problem(patch)
             if problem:
                 messages.append(f"FAIL {patch.id}: {problem}")
@@ -706,12 +756,6 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
             suffix = f" (applies after {', '.join(behind)})" if behind else ""
             messages.append(f"OK   {patch.id}: queued{suffix}")
             continue
-        if patch.compatible:
-            low = patch.compatible.get("min")
-            high = patch.compatible.get("max")
-            if low and version < low or high and version >= high:
-                messages.append(f"FAIL {patch.id}: Fluxer version {version} is outside compatibility range")
-                continue
         if patch.kind == "diff" and not patch.diff.is_file():
             messages.append(f"FAIL {patch.id}: diff does not exist ({patch.diff})")
             continue
@@ -797,22 +841,23 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 if existed:
                     backup.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(target, backup)
+                # Register the transaction before the write: a failed hash
+                # check must roll back this write too, not just earlier ones.
+                transactions.append(transaction)
                 target.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(patch.file, target)
                 if sha256(target) != patch.sha256:
                     raise RuntimeError(f"patch {patch.id} produced an unexpected file hash")
                 _mirror_renderer_asset(root, module, target, patch.sha256, transaction)
-                transactions.append(transaction)
                 continue
-            # Skip patches already reflected in the file: either their own
-            # post hash matches, or later chain members moved the file past
-            # their post state. Signature-remapped patches carry stale hashes
-            # by definition, so their content verdicts decide instead.
-            if remapped:
-                verdict = _signature_verdicts(target, chains.get(str(target), [])).get(patch.id)
-                if verdict == "applied":
-                    continue
-            elif _patch_covered(chains.get(str(target), []), patch, sha256(target)):
+            # Skip patches already reflected in the file. Hash pins are
+            # advisory across builds, so the target's content decides: a
+            # patch whose replacement text is already in place is a no-op,
+            # and a later chain member's post state covers earlier members.
+            chain = chains.get(str(target), [])
+            if _patch_covered(chain, patch, sha256(target)):
+                continue
+            if patch.kind in ("replace", "asar-replace") and _content_verdict(target, patch, chain) == "applied":
                 continue
             if patch.kind == "launcher":
                 output = (root / str(patch.output)).resolve()
@@ -823,6 +868,7 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 if existed:
                     backup.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(output, backup)
+                transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
                 lines = ["@echo off", "rem Generated by Fluxer Patch Bridge.", f"rem {patch.description}"]
                 for key, value in sorted((patch.env or {}).items()):
                     lines.append(f'set "{key}={value}"')
@@ -832,7 +878,6 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                         arguments.append(extra)
                 lines.append("start \"\" " + "".join(o + " " for o in (patch.start_options or [])) + "\"%~dp0Fluxer.exe\" " + " ".join(arguments))
                 output.write_text("\n".join(lines) + "\n", encoding="utf-8")
-                transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
                 continue
             if module is not None:
                 # One backup slot per patch: chained patches on the same file
@@ -852,6 +897,9 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 transaction = {"id": patch.id, "target": str(patch.target), "backup": str(backup.relative_to(root)), "created": False}
             backup.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, backup)
+            # Registered before the write so a rejected/unexpected post hash
+            # rolls this patch's own change back as well.
+            transactions.append(transaction)
             if patch.kind == "replace":
                 # Byte-exact: no newline translation (Windows write_text would turn LF into CRLF).
                 content = target.read_bytes().decode("utf-8")
@@ -859,17 +907,30 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 if problem:
                     raise RuntimeError(f"patch {patch.id} rejected: {problem}")
                 for change in patch.replacements or []:
-                    content = content.replace(change["old"], change["new"])
+                    content = apply_change(content, change)
                 target.write_bytes(content.encode("utf-8"))
-                if not remapped and _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
+                if not _post_ok(target, patch):
                     raise RuntimeError(f"patch {patch.id} produced an unexpected file hash")
             elif patch.kind == "asar-replace":
                 archive = Archive.read(target)
-                new_bytes = replace_in_archive(archive, {str(patch.inner): list(patch.replacements or [])})
+                inner = _resolve_asar_inner(archive, patch)
+                if inner is None:
+                    raise RuntimeError(f"patch {patch.id}: archive path does not exist: {patch.inner}")
+                new_bytes = replace_in_archive(archive, {inner[0]: list(patch.replacements or [])})
                 temp = target.with_name(target.name + ".patch.tmp")
-                temp.write_bytes(new_bytes)
-                os.replace(temp, target)
-                if not remapped and _post_hashes(patch) and sha256(target) not in _post_hashes(patch):
+                try:
+                    temp.write_bytes(new_bytes)
+                    os.replace(temp, target)
+                except PermissionError as error:
+                    raise RuntimeError(
+                        f"patch {patch.id}: cannot replace {target.name} - quit the running Fluxer and try again"
+                    ) from error
+                finally:
+                    try:
+                        temp.unlink(missing_ok=True)
+                    except OSError:
+                        pass
+                if not _post_ok(target, patch):
                     raise RuntimeError(f"patch {patch.id} produced an unexpected archive hash")
                 _refresh_openasar_state(root, target)
             else:
@@ -886,7 +947,6 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 )
                 if result.returncode:
                     raise RuntimeError(f"patch {patch.id} failed: {result.stderr.strip()}")
-            transactions.append(transaction)
         if touched_modules:
             _sync_modules(backup_dir, touched_modules)
     except Exception:

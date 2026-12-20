@@ -118,11 +118,16 @@ class OpenAsarPlanTests(unittest.TestCase):
         self.assertEqual((self.root / "resources" / "app.asar").read_bytes(), original)
         self.assertFalse((self.root / ".fluxer-patch-bridge" / "openasar.json").exists())
 
-    def test_refuses_unreviewed_archive(self):
+    def test_unreviewed_archive_only_warns(self):
+        # A new Fluxer build is not blocked: the slim plan re-derives everything
+        # from the archive's own content and reports the stale lock as a note.
         openasar.LOCK_FILE = self.root / "lock.json"
-        openasar.LOCK_FILE.write_text(json.dumps({"version": "2026.1.1", "app_asar_sha256": "0" * 64}), encoding="utf-8")
-        with self.assertRaises(RuntimeError):
-            openasar.plan(self.root)
+        openasar.LOCK_FILE.write_text(json.dumps({"version": "2026.1.2", "app_asar_sha256": "0" * 64}), encoding="utf-8")
+        result = openasar.plan(self.root)
+        self.assertTrue(result.warnings, "expected a warning for the stale lock")
+        self.assertTrue(any("not the reviewed build" in warning for warning in result.warnings))
+        self.assertTrue(any("differs from the reviewed version" in warning for warning in result.warnings))
+        self.assertFalse(result.tracking, "clean archive must pass the telemetry audit")
 
     def test_install_when_already_slim_is_a_clear_noop_and_preview_uses_backup(self):
         original = (self.root / "resources" / "app.asar").read_bytes()
@@ -189,6 +194,45 @@ catch (e) {{ console.log(e.message.includes("not bundled") ? "ok" : "bad: " + e.
         result = subprocess.run(["node", "--input-type=module", "-e", script], capture_output=True, text=True)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("ok", result.stdout)
+
+
+class TelemetryAuditTests(unittest.TestCase):
+    """The audit flags real crash/telemetry SDKs, not Fluxer's own module names."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        resources = self.root / "resources"
+        resources.mkdir()
+        (resources / "app.asar").write_bytes(make_archive())
+        unpacked = resources / "app.asar.unpacked" / "node_modules" / "@fluxer" / "demo-native"
+        unpacked.mkdir(parents=True)
+        (unpacked / "native.node").write_bytes(b"abc")
+        self._lock = openasar.LOCK_FILE
+        openasar.LOCK_FILE = self.root / "no-lock.json"
+
+    def tearDown(self):
+        openasar.LOCK_FILE = self._lock
+        self.temp.cleanup()
+
+    def _renderer(self, files):
+        base = self.root / "resources" / "app.asar.unpacked" / "dist" / "renderer"
+        for rel, text in files.items():
+            path = base / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+
+    def test_fluxer_crash_reporter_module_name_is_not_flagged(self):
+        self._renderer({
+            "module-map.json": json.dumps({"fluxer_app/src/features/platform/crash_reports/CrashReporter.ts": "assets/c9fd9cfd.js"}),
+            "assets/c9fd9cfd.js": 'let B=new S.V("CrashReporter")',
+        })
+        self.assertEqual(openasar.plan(self.root).tracking, [])
+
+    def test_electron_crash_reporter_api_is_still_flagged(self):
+        self._renderer({"assets/x.js": "crashReporter.start({submitURL: 'https://example.invalid'})"})
+        tracking = openasar.plan(self.root).tracking
+        self.assertTrue(any(item.endswith("crashReporter.start(") for item in tracking), tracking)
 
 
 if __name__ == "__main__":

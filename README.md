@@ -22,7 +22,7 @@ The launcher remembers the validated location per Windows user in
 
 See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
 
-A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), why `apply` refuses on build mismatch, slim build options (menus 5-7), garbage collection (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
+A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), how check/apply validate patches against your build's content, slim build options (menus 5-7), garbage collection (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
 
 ### GPU selection and developer flags
 
@@ -99,19 +99,22 @@ python -m fluxer_patch_bridge.cli openasar --root ./path/to/fluxer
 python -m fluxer_patch_bridge.cli openasar --root ./path/to/fluxer --restore
 ```
 
-`check` reports compatibility without changing files. `apply` refuses a patch
-when its expected SHA-256 does not match, writes a timestamped backup, and
-records the transaction in `.fluxer-patch-bridge/state.json`. `rollback`
+`check` reports compatibility without changing files. Patches are validated
+against the content they edit: hash pins are advisory, so a new Fluxer build
+still validates and only genuinely changed code is reported. `apply` refuses
+the whole manifest if any patch fails the check, writes a timestamped backup,
+and records the transaction in `.fluxer-patch-bridge/state.json`. `rollback`
 restores the most recent transaction.
 
-The included manifest contains Fluxer specific, version pinned optimizations:
+The included manifest contains Fluxer specific optimizations:
 it lowers the priority of five font preload hints in the unpacked renderer so
 the initial JavaScript boot can start first, and creates a
 `Fluxer-NoDiskCache.bat` launcher. That launcher passes Chromium's
 `--disable-http-cache`, `--disk-cache-size=1`, `--media-cache-size=1`, and
 `--disable-gpu-program-cache` switches. These switches limit Chromium caches;
 they do not disable Windows pagefile swapping or Fluxer's account and update
-storage. The changes are reversible and only match Fluxer `2026.1213.22759`.
+storage. The changes are reversible and are validated by their replacement text, so
+they keep working across Fluxer builds while the edited code is unchanged.
 
 ## OpenAsar-style slim build (`openasar`)
 
@@ -119,8 +122,10 @@ OpenAsar's idea applied to Fluxer's own `resources/app.asar` without any npm
 tooling: a pure-Python asar reader/writer (`fluxer_patch_bridge/asar.py`) rebuilds
 the archive from scratch and re-hashes every packed file.
 
-What `openasar` does to Fluxer `2026.1213.22759` (pinned in
-`openasar/source-lock.json` by archive SHA-256; any other archive is refused):
+What `openasar` does to a Fluxer `resources/app.asar`
+(`openasar/source-lock.json` records the last reviewed build's archive SHA-256
+and version; a newer archive is planned from its own content and the stale
+lock is printed as a `note:`):
 
 - **Stripped NPM dependencies.** Only packages that Fluxer's shipped
   `dist/main`, `dist/preload` and `dist/engine` code actually loads are kept
@@ -188,13 +193,38 @@ unpacked native addons.
 ```
 
 The `source` field is provenance only; it does not imply that a Discord patch
-is compatible with Fluxer. Keep third-party patch files reviewed and pinned.
-Use `kind: "diff"` with a `diff` file for unified diffs, or `kind: "replace"`
-with exact `old` and `new` text for small changes in unpacked assets.
+is compatible with Fluxer. Keep third-party patch files reviewed. Use
+`kind: "diff"` with a `diff` file for unified diffs, or `kind: "replace"` with
+`replacements` entries for small changes in unpacked assets.
 `kind: "asset"` installs a payload file instead: `file` names the payload
 inside the manifest folder (`patches/rx/...`), `sha256` and `bytes` pin it, and
 `upsert: true` lets the engine append a file the module's `module.json` does
 not declare yet (removed again on rollback).
+
+### Any Fluxer build
+
+Hash pins (`sha256`, `sha256_alt`, `post_sha256`, `post_sha256_alt`) and the
+`compatible` version range are advisory. A new Fluxer build re-hashes every
+file, renames content-hashed chunks and renames minified identifiers, so the
+engine validates each patch against the target's *content* instead:
+
+| situation | `check` verdict |
+|-----------|-----------------|
+| replacement text matches this build | `OK ... replacement text matches this build (hash pins are advisory)` |
+| patch already present | `OK ... already applied (content match)` |
+| some replacements applied, some not | `FAIL ... only part of this patch is present in <file>; restore the original file and re-apply` |
+| the edited code changed | `FAIL ... this Fluxer build changed the code the patch edits (<file>); update the patch pattern or wait for a bridge update` |
+
+Each entry in `replacements` is one of:
+
+| form | fields | meaning |
+|------|--------|---------|
+| literal | `old`, `new`, `old_count` (optional) | exact text swap; empty `new` deletes `old` |
+| regex | `old_regex`, `new`, `old_count` | `old_regex` is a Python regex; `{{N}}` in `new` expands to capture group `N`, so a renamed minified identifier (one build's `te.IS`, the next build's `tt.IS`) is carried through |
+
+Patches that edit a bundled `app.asar` chunk (`kind: "asar-replace"`) keep
+their last known `inner` path, but when that path is gone the engine finds the
+one packed JS file whose content matches the replacements.
 
 ## Development
 

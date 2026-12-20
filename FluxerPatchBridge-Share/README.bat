@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.1"
+set "VERSION=0.5.5"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -20,9 +20,9 @@ echo   1. Checks whether reviewed patches fit your Fluxer build.
 echo   2. Applies them with automatic per-patch backups.
 echo   3. Can roll the whole apply back.
 echo.
-echo Every patch is SHA-256 pinned. If a file it edits has changed,
-echo the bridge refuses it rather than guessing. Nothing is
-echo installed blindly.
+echo Patches are validated against the code they edit, so a new Fluxer
+echo build still works. If the edited code changed, the bridge says so
+echo and refuses it rather than guessing. Nothing is installed blindly.
 echo.
 echo Press any key to continue...
 pause >nul
@@ -52,10 +52,10 @@ echo ================================================================
 echo                       BEFORE YOU START
 echo ================================================================
 echo.
-echo 1. You need your own Fluxer installation. The manifest is built
-echo    for Fluxer 2026.1213.22759 and stays compatible through
-echo    2026.1214.0. Newer builds may refuse patches whose target
-echo    files changed - by design, never blindly.
+echo 1. You need your own Fluxer installation. Patches are validated
+echo    against the code they edit, so a new Fluxer build still works.
+echo    If the edited code changed, that patch is reported and the
+echo    bridge refuses it - by design, never blindly.
 echo.
 echo 2. Close Fluxer first. Some patches edit files Fluxer keeps
 echo    locked, and the optional slim build replaces
@@ -168,11 +168,11 @@ echo and rollback clean. So:
 echo.
 echo   - All OK: choose 2 to preview, then 3 to apply.
 echo   - Any FAIL: do not choose 3. Read the FAIL lines. The usual
-echo     cause is a Fluxer build newer than the manifest pin
-echo     (2026.1213.22759 through 2026.1214.0). App-level patches
-echo     often still pass; renderer patches fail when the build's
-echo     JS assets were replaced. A manifest updated for your build
-echo     is the real fix.
+echo     cause is a Fluxer update that changed the code a patch edits
+echo     ('this Fluxer build changed the code the patch edits').
+echo     Most patches keep working across builds because they are
+echo     validated by their replacement text, not by file hashes.
+echo     A manifest updated for your build is the real fix.
 echo.
 echo Press any key to continue...
 pause >nul
@@ -185,6 +185,15 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.5 highlight - works with ANY Fluxer build. Patch hash pins and
+echo the manifest version range are now advisory: check and apply
+echo validate each patch against the file's actual content, so a new
+echo Fluxer build no longer fails with a hash mismatch. Patterns that
+echo depend on minified names use old_regex with {{N}} back-references,
+echo and the app.asar patch finds its renamed chunk by content. The
+echo slim build (openasar) also accepts newer archives and prints a
+echo note instead of refusing. Re-pinned 3 patches for current Fluxer.
 echo.
 echo 0.4 highlight - receive noise suppression now chains three neural
 echo models on every incoming voice stream: DeepFilterNet3, GTCRN and
@@ -280,9 +289,8 @@ echo "Python could not be installed" - install Python 3 manually
 echo   from python.org and enable Add python.exe to PATH, then run
 echo   the launcher again.
 echo.
-echo FAIL target does not exist - your Fluxer build differs from the
-echo   manifest pin. See STEP 4. The bridge refuses to apply rather
-echo   than patch blind.
+echo FAIL this Fluxer build changed the code the patch edits - see
+echo   STEP 4. The bridge refuses to apply rather than patch blind.
 echo.
 echo Nothing happened after apply - Fluxer was probably still running.
 echo   Fully exit Fluxer (tray icon as well) and restart it.

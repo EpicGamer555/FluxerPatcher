@@ -96,11 +96,14 @@ def _packed_entry(data: bytes) -> dict[str, Any]:
 def replace_in_archive(archive: Archive, changes: dict[str, list[dict[str, Any]]]) -> bytes:
     """Return a rebuilt archive with UTF-8 text replacements applied to packed files.
 
-    ``changes`` maps an archive-internal path to a list of
-    ``{"old": str, "new": str, "old_count": int | None}`` replacements.  Every
-    replacement must match exactly the expected number of times, so a patch
-    cannot silently hit the wrong code.
+    ``changes`` maps an archive-internal path to a list of replacement entries
+    (``{"old": str, "new": str, "old_count": int | None}`` or the regex form
+    ``{"old_regex": str, "new": str, ...}``).  Every replacement must match
+    exactly the expected number of times, so a patch cannot silently hit the
+    wrong code.
     """
+    from .replacements import apply_change, replacement_problem
+
     entries = dict(archive.iter_entries())
     new_packed: dict[str, bytes] = {}
     unpacked: dict[str, dict[str, Any]] = {}
@@ -109,20 +112,11 @@ def replace_in_archive(archive: Archive, changes: dict[str, list[dict[str, Any]]
             unpacked[path] = entry
         elif path in changes:
             text = archive.data_for(entry).decode("utf-8")
+            problem = replacement_problem(text, changes[path])
+            if problem:
+                raise ValueError(f"{problem} in {path}")
             for change in changes[path]:
-                old = change.get("old")
-                new = change.get("new")
-                if not isinstance(old, str) or not old or not isinstance(new, str):
-                    raise ValueError(f"invalid replacement for {path}")
-                occurrences = text.count(old)
-                expected = change.get("old_count")
-                if occurrences == 0:
-                    raise ValueError(f"replacement text was not found in {path}: {old[:80]!r}")
-                if expected is not None and occurrences != int(expected):
-                    raise ValueError(
-                        f"expected {expected} occurrence(s) in {path}, found {occurrences}: {old[:80]!r}"
-                    )
-                text = text.replace(old, new)
+                text = apply_change(text, change)
             new_packed[path] = text.encode("utf-8")
         else:
             new_packed[path] = archive.data_for(entry)
