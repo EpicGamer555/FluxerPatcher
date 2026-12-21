@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.14"
+set "VERSION=0.5.15"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -186,15 +186,16 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
-echo 0.5.14 highlight - new Echo cancel (AEC) receive stage: a WPE dereverberator
-echo on the incoming audio (16 kHz, 48-192 ms echo/reverb tail, ~0.1 ms per
-echo 8 ms block, on by default, gear-panel toggle "Echo cancel (AEC)"). It
-echo cleans the echo/reverb tails from other participants' microphones.
-echo Also fixes DTLN not working with DFN3: the slow-chain watchdog used the
-echo all-time peak ms/block, so one slow block trimmed the chain to DFN3 only
-echo and saved that over your stage choice. It now uses the current average
-echo ms/block and trimming keeps the echo-cancel stage. Saved stage selections
-echo from the old rev are reset to DFN3 + AEC.
+echo 0.5.15 highlight - removes the Echo cancel (AEC) stage added in 0.5.14:
+echo on real streams it could run unstable and add echo/comb artefacts or
+echo output bad samples that cut a track to silence, and its CPU made DTLN /
+echo GTCRN / DFN3 chains slow enough to be trimmed and reloaded. The rx chain
+echo is back to the proven three-stage code, and any bad (non-finite) worker
+echo block is now zeroed so it cannot mute audio.
+echo Suppression strength now goes to 200%: 0-100% is the wet/dry mix, and
+echo above 100% an extra downward expander in the worklet pulls residual noise
+echo down by up to 24 dB under the tracked noise floor (speech onsets untouched).
+echo Saved stage selections reset to DFN3 (old AEC flag dropped).
 echo.
 echo 0.5.13 highlight - re-pinned for Fluxer build 2026.1220.190833 (renderer 50ca22e4).
 echo Fluxer auto-updated the renderer module a few hours after 0.5.12, which

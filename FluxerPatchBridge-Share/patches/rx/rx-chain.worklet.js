@@ -42,12 +42,18 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.wired = false;  // true once the direct worklet <-> worker port is installed
     this.dead = false;   // true once the owning track was dropped
     this.id = o.id == null ? null : o.id; // worker-side chain id (for kill on destroy)
+    // >100% suppression: post-chain downward expander (extra attenuation of residual noise below speech)
+    this.boost = 0;      // 0..1 = (strength-100)/100
+    this.env = 0;        // fast envelope follower
+    this.floor = 0;      // slow-tracking noise floor (minimum statistics)
+    this.gain = 1;       // smoothed expander gain
     this.data = null;
     this._onData = (ev) => {
       const d = ev && ev.data;
       if (d && d.t === 'error') { this.errors++; this.port.postMessage({ t: 'error', message: d.message, id: d.id }); return; }
       this.received++;
       if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
+      for (let bi = 0; bi < d.buf.length; bi++) if (!isFinite(d.buf[bi])) d.buf[bi] = 0; // never let a non-finite sample silence the stream
       if (typeof d.ms === 'number' && d.ms >= 0) { this.msAvg = this.msAvg ? this.msAvg * 0.9 + d.ms * 0.1 : d.ms; if (d.ms > this.msMax) this.msMax = d.ms; }
       const q0 = d.q | 0;
       if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }
@@ -69,6 +75,12 @@ class RxChainProcessor extends AudioWorkletProcessor {
         this.data = d.port;
         this.data.onmessage = this._onData;
         this.wired = true;
+        return;
+      }
+      if (d && d.t === 'boost') {
+        const a = +d.amt || 0;
+        this.boost = a > 1 ? 1 : (a < 0 ? 0 : a);
+        if (!this.boost) { this.env = 0; this.floor = 0; this.gain = 1; }
         return;
       }
       if (d && d.t === 'destroy') {
@@ -113,6 +125,24 @@ class RxChainProcessor extends AudioWorkletProcessor {
           this.underruns++;
         }
       }
+    }
+    if (out && this.boost > 0) {
+      let env = this.env, fl = this.floor, g = this.gain;
+      const b = this.boost;
+      for (let i = 0; i < out.length; i++) {
+        const x = out[i], ax = x < 0 ? -x : x;
+        env += (ax - env) * (ax > env ? 0.35 : 0.0008);
+        if (env < fl) fl = env; else fl += (env - fl) * 1.5e-6;
+        const thr = fl * 4;
+        let target = 1;
+        if (thr > 1e-6) {
+          let k = (thr - env) / thr;
+          if (k > 0) { if (k > 1) k = 1; target = 1 - b * 0.94 * k; }
+        }
+        g += (target - g) * (target > g ? 0.5 : 0.0012);
+        out[i] = x * g;
+      }
+      this.env = env; this.floor = fl; this.gain = g;
     }
     this.q = q + 1;
     if (++this.since >= 200) {

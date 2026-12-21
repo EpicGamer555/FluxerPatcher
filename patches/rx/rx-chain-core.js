@@ -722,162 +722,19 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     return copyF32(o2.conv1d_3);
   };
 
-  // -------- Echo cancel / dereverb: WPE (weighted prediction error) on 16 kHz STFT --------
-  // Single-channel late-reverb / echo-tail suppressor for the incoming (far-end) audio.
-  // Per frequency bin it predicts the current spectrum from delayed frames (DRV_D frames back,
-  // DRV_N taps) with a recursive covariance and subtracts it: d_t = y_t - w^H z_t. Causal,
-  // no model, no look-ahead; works on echo tails from the talker's mic/speakers and room reverb.
-  var DRV_N = 10;       // filter taps (16 kHz frames of 16 ms -> covers 48..192 ms of tail)
-  var DRV_D = 3;        // prediction delay in frames (48 ms; keeps the direct speech untouched)
-  var DRV_L = 0.99;     // covariance forgetting factor (~1.6 s at 16 kHz hop 256)
-  var DRV_REG = 1e-9;
-  function DerevStream() {
-    this.slide = new Float32Array(NFFT);
-    this.fill = 0;
-    this.ola = new Float32Array(NFFT);
-    var HL = DRV_D + DRV_N, h;
-    this.histRe = []; this.histIm = [];
-    for (h = 0; h < HL; h++) { this.histRe.push(new Float64Array(HALF)); this.histIm.push(new Float64Array(HALF)); }
-    this.histPos = 0;
-    this.Rre = new Float64Array(HALF * DRV_N * DRV_N);
-    this.Rim = new Float64Array(HALF * DRV_N * DRV_N);
-    this.rre = new Float64Array(HALF * DRV_N);
-    this.rim = new Float64Array(HALF * DRV_N);
-    this.wre = new Float64Array(HALF * DRV_N);
-    this.wim = new Float64Array(HALF * DRV_N);
-    var k, i;
-    for (k = 0; k < HALF; k++) for (i = 0; i < DRV_N; i++) this.Rre[(k * DRV_N + i) * DRV_N + i] = 1e-4;
-    this.zr = new Float64Array(DRV_N); this.zi = new Float64Array(DRV_N);
-    this.Lr = new Float64Array(DRV_N * DRV_N); this.Li = new Float64Array(DRV_N * DRV_N);
-    this.yr = new Float64Array(DRV_N); this.yi = new Float64Array(DRV_N);
-    this.curRe = new Float64Array(HALF); this.curIm = new Float64Array(HALF);
-    this.outRe = new Float64Array(NFFT); this.outIm = new Float64Array(NFFT);
-    this.fRe = new Float32Array(NFFT); this.fIm = new Float32Array(NFFT);
-    this.slot = new Int32Array(DRV_N);
-    this.emitBuf = new Float32Array(HOP_G);
-  }
-  DerevStream.prototype.push = function (x16) {
-    var out = null;
-    for (var i = 0; i < x16.length; i++) {
-      this.slide.copyWithin(0, 1);
-      this.slide[NFFT - 1] = x16[i];
-      this.fill++;
-      if (this.fill === HOP_G) {
-        this.fill = 0;
-        out = concatInto(out, this.frameStep());
-      }
-    }
-    return out;
-  };
-  DerevStream.prototype.frameStep = function () {
-    var N = DRV_N, D = DRV_D, HL = D + N, k, i, j, m;
-    var re = this.fRe, im = this.fIm;
-    im.fill(0);
-    for (i = 0; i < NFFT; i++) re[i] = this.slide[i] * SQRTHANN[i];
-    fft(re, im, false);
-    var pos = this.histPos;
-    var slot = this.slot;
-    for (i = 0; i < N; i++) { var s = pos - D - i; while (s < 0) s += HL; slot[i] = s % HL; }
-    var Rre = this.Rre, Rim = this.Rim, rre = this.rre, rim = this.rim, wre = this.wre, wim = this.wim;
-    var zr = this.zr, zi = this.zi, Lr = this.Lr, Li = this.Li, yr = this.yr, yi = this.yi;
-    var outRe = this.outRe, outIm = this.outIm;
-    for (k = 0; k < HALF; k++) {
-      var yre = re[k], yim = im[k];
-      for (i = 0; i < N; i++) { var hs = slot[i]; zr[i] = this.histRe[hs][k]; zi[i] = this.histIm[hs][k]; }
-      // d = y - sum_i conj(w_i) * z_i
-      var dre = yre, dim = yim;
-      var wb = k * N;
-      for (i = 0; i < N; i++) {
-        var wr = wre[wb + i], wi = wim[wb + i], xr = zr[i], xi = zi[i];
-        dre -= wr * xr + wi * xi;
-        dim -= wr * xi - wi * xr;
-      }
-      outRe[k] = dre; outIm[k] = dim;
-      // covariance update with weight 1/|d|^2
-      var den = dre * dre + dim * dim + 1e-9, phi = 1 / den;
-      var Rb = k * N * N, rb = k * N;
-      for (i = 0; i < N; i++) {
-        for (j = 0; j < N; j++) {
-          var idx = Rb + i * N + j;
-          var zri = zr[i], zii = zi[i], zrj = zr[j], zij = zi[j];
-          Rre[idx] = DRV_L * Rre[idx] + phi * (zri * zrj + zii * zij);
-          Rim[idx] = DRV_L * Rim[idx] + phi * (zii * zrj - zri * zij);
-        }
-        var zri2 = zr[i], zii2 = zi[i];
-        rre[rb + i] = DRV_L * rre[rb + i] + phi * (zri2 * yre + zii2 * yim);
-        rim[rb + i] = DRV_L * rim[rb + i] + phi * (zii2 * yre - zri2 * yim);
-      }
-      // complex Cholesky of R + reg*I (Hermitian lower L: R = L L^H)
-      for (i = 0; i < N; i++) {
-        for (j = 0; j <= i; j++) {
-          var idx2 = Rb + i * N + j;
-          var sr = Rre[idx2], si = Rim[idx2];
-          for (m = 0; m < j; m++) {
-            var amr = Lr[i * N + m], ami = Li[i * N + m], bcr = Lr[j * N + m], bci = Li[j * N + m];
-            // L[i,m] * conj(L[j,m])
-            sr -= amr * bcr + ami * bci;
-            si -= ami * bcr - amr * bci;
-          }
-          if (i === j) {
-            Lr[i * N + i] = Math.sqrt(Math.max(sr + DRV_REG, 1e-12));
-            Li[i * N + i] = 0;
-          } else {
-            var dd = Lr[j * N + j];
-            Lr[i * N + j] = sr / dd;
-            Li[i * N + j] = si / dd;
-          }
-        }
-      }
-      // forward solve L y = r
-      for (i = 0; i < N; i++) {
-        var fr = rre[rb + i], fi = rim[rb + i];
-        for (m = 0; m < i; m++) {
-          var lmr = Lr[i * N + m], lmi = Li[i * N + m];
-          fr -= lmr * yr[m] - lmi * yi[m];
-          fi -= lmr * yi[m] + lmi * yr[m];
-        }
-        var fd = Lr[i * N + i];
-        yr[i] = fr / fd; yi[i] = fi / fd;
-      }
-      // back solve L^H w = y (L^H[i,m] = conj(L[m,i]))
-      for (i = N - 1; i >= 0; i--) {
-        var br = yr[i], bi = yi[i];
-        for (m = i + 1; m < N; m++) {
-          var hmr = Lr[m * N + i], hmi = -Li[m * N + i];
-          br -= hmr * wre[wb + m] - hmi * wim[wb + m];
-          bi -= hmr * wim[wb + m] + hmi * wre[wb + m];
-        }
-        var bd = Lr[i * N + i];
-        wre[wb + i] = br / bd; wim[wb + i] = bi / bd;
-      }
-    }
-    for (k = HALF; k < NFFT; k++) { outRe[k] = outRe[NFFT - k]; outIm[k] = -outIm[NFFT - k]; }
-    fft(outRe, outIm, true);
-    for (i = 0; i < NFFT; i++) this.ola[i] += outRe[i] * SQRTHANN[i];
-    var emit = new Float32Array(HOP_G);
-    emit.set(this.ola.subarray(0, HOP_G));
-    this.ola.copyWithin(0, HOP_G);
-    this.ola.fill(0, NFFT - HOP_G);
-    // store current spectrum for future frames
-    for (k = 0; k < HALF; k++) { this.histRe[pos][k] = re[k]; this.histIm[pos][k] = im[k]; }
-    this.histPos = (pos + 1) % HL;
-    return emit;
-  };
-
   // -------- full streaming chain --------
   // sessions: { dfn, gtcrn, dtln1, dtln2, dfnStates? }
-  // opts.stages = { dfn, gtcrn, dtln, derev } booleans (dfn/gtcrn/dtln default on, derev opt-in). A disabled stage is
-  // bypassed with rate-aware routing: DFN3 is 48k, GTCRN/DTLN/Derev are 16k, output is 48k.
-  // Disabling GTCRN keeps the 16k hop (down -> [derev] -> [DTLN] -> up); disabling all 16k
-  // stages passes 48k straight through (no resamplers run). Re-enabling a stage restarts it
-  // from a clean state and the resamplers are reset because the rate path may have changed.
+  // opts.stages = { dfn, gtcrn, dtln } booleans (default all on). A disabled stage is bypassed
+  // with rate-aware routing: DFN3 is 48k, GTCRN/DTLN are 16k, output is 48k. Disabling GTCRN
+  // keeps the 16k hop (down -> DTLN -> up); disabling both 16k stages passes 48k straight
+  // through (no resamplers run). Re-enabling a stage restarts it from a clean state and the
+  // resamplers are reset because the rate path may have changed.
   function StreamChain(ort, sessions, opts) {
     this.ort = ort; this.sessions = sessions;
-    this.stages = { dfn: true, gtcrn: true, dtln: true, derev: false };
+    this.stages = { dfn: true, gtcrn: true, dtln: true };
     this.dfn = new DfnModel(ort, sessions.dfn, sessions.dfnStates || null);
     this.gtc = new GtcrnStream(ort, sessions.gtcrn);
     this.dtln = new DtlnStream(ort, sessions.dtln1, sessions.dtln2);
-    this.derev = new DerevStream();
     if (opts && opts.stages) this.setStages(opts.stages);
     this.down = new Down3();
     this.up = new Up3();
@@ -890,13 +747,12 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
   StreamChain.prototype.setStages = function (st) {
     if (!st) return;
     var s = this.sessions, cur = this.stages;
-    var nd = st.dfn !== false, ng = st.gtcrn !== false, nt = st.dtln !== false, ne = st.derev === true;
-    var changed = nd !== cur.dfn || ng !== cur.gtcrn || nt !== cur.dtln || ne !== cur.derev;
+    var nd = st.dfn !== false, ng = st.gtcrn !== false, nt = st.dtln !== false;
+    var changed = nd !== cur.dfn || ng !== cur.gtcrn || nt !== cur.dtln;
     if (nd && !cur.dfn) this.dfn = new DfnModel(this.ort, s.dfn, s.dfnStates || null);
     if (ng && !cur.gtcrn) this.gtc = new GtcrnStream(this.ort, s.gtcrn);
     if (nt && !cur.dtln) this.dtln = new DtlnStream(this.ort, s.dtln1, s.dtln2);
-    if (ne && !cur.derev) this.derev = new DerevStream();
-    cur.dfn = nd; cur.gtcrn = ng; cur.dtln = nt; cur.derev = ne;
+    cur.dfn = nd; cur.gtcrn = ng; cur.dtln = nt;
     if (changed) { this.down = new Down3(); this.up = new Up3(); }
   };
   StreamChain.prototype._emit = function (a) {
@@ -912,14 +768,12 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     var st = this.stages;
     var frame = st.dfn ? await this.dfn.process(this.dfnBuf) : Float32Array.from(this.dfnBuf);
     this.dfnFill = 0;
-    if (!st.gtcrn && !st.dtln && !st.derev) { this._emit(frame); return; }  // 48k passthrough, no resamplers
+    if (!st.gtcrn && !st.dtln) { this._emit(frame); return; }  // 48k passthrough, no resamplers
     var d = this.down.push(frame);
     if (!d.length) return;
     var g = st.gtcrn ? await this.gtc.push(d) : d;
     if (!g || !g.length) return;
-    var e = st.derev ? this.derev.push(g) : g;
-    if (!e || !e.length) return;
-    var t = st.dtln ? await this.dtln.push(e) : e;
+    var t = st.dtln ? await this.dtln.push(g) : g;
     if (!t || !t.length) return;
     var u = this.up.push(t);
     this._emit(u);
@@ -947,8 +801,6 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
 
   globalThis.RxChainCore = {
     StreamChain: StreamChain,
-    DerevStream: DerevStream,
-    DEREV: { taps: DRV_N, delay: DRV_D, lambda: DRV_L },
     DFN_STATES: DFN_STATES,
     NFFT: NFFT, HOP_G: HOP_G, HOP_D: HOP_D, HALF: HALF,
     resampleDown: function (x) { return new Down3().push(x); },

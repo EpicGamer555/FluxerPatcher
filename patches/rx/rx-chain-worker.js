@@ -5,8 +5,8 @@
 // lazily for the selected stages only (GTCRN/DTLN stay unloaded unless enabled) and are warmed once
 // per stage selection.
 // Protocol:
-//   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln,derev}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
-//                    {t:'stages', stages:{dfn,gtcrn,dtln,derev}, ack:true, ackId}   (takes effect on the next block;
+//   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
+//                    {t:'stages', stages:{dfn,gtcrn,dtln}, ack:true, ackId}   (takes effect on the next block;
 //                      missing models load lazily and the worker answers {t:'ack', ackId, ok, message} when ready)
 //                    {t:'attach', id, port:<MessagePort>}   (worklet <-> worker direct channel, no main-thread hop)
 //                    {t:'in', id, q, buf:Float32Array|ArrayBuffer(B*128 float32)}   {t:'kill', id}
@@ -16,7 +16,7 @@
 //                    out {t:'out', id, q, buf:Float32Array(B*128), ms}   {t:'error', id, message}
 var urls = null, ort = null, C = null, ready = false, dfnInit = null;
 var sessions = {}; // dfn, gtcrn, dtln1, dtln2 — loaded on demand
-var stages = { dfn: true, gtcrn: false, dtln: false, derev: false }; // which stages run (derev = WPE echo/dereverb DSP)
+var stages = { dfn: true, gtcrn: false, dtln: false }; // which neural stages run
 var chains = new Map(); // id -> { ch: StreamChain }
 var queue = Promise.resolve();
 var loadP = Promise.resolve();
@@ -36,8 +36,8 @@ function enqueue(fn, replyPort, id) {
   });
 }
 
-function normStages(s) { return { dfn: !s || s.dfn !== false, gtcrn: !s || s.gtcrn !== false, dtln: !s || s.dtln !== false, derev: !!(s && s.derev === true) }; }
-function sig(st) { return (st.dfn ? 'D' : '') + (st.gtcrn ? 'G' : '') + (st.dtln ? 'T' : '') + (st.derev ? 'E' : ''); }
+function normStages(s) { return { dfn: !s || s.dfn !== false, gtcrn: !s || s.gtcrn !== false, dtln: !s || s.dtln !== false }; }
+function sig(st) { return (st.dfn ? 'D' : '') + (st.gtcrn ? 'G' : '') + (st.dtln ? 'T' : ''); }
 function modelsReady(st) {
   if (st.dfn && (!sessions.dfn || !dfnInit)) return false;
   if (st.gtcrn && !sessions.gtcrn) return false;
