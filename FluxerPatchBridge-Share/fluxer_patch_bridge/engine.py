@@ -311,6 +311,90 @@ def _module_target(name: str, relative: str, modules_root: Path | None = None) -
     return target, {"module": name, "dir": str(module_dir), "rel": rel_path.as_posix()}
 
 
+RENDERER_MODULE_NAME = "fluxer_renderer"
+
+
+def _version_key(text: Any) -> tuple[int, ...] | None:
+    """Parse a dotted numeric build version ("2026.1221.210856") for comparison."""
+    if not text:
+        return None
+    pieces = str(text).strip().split(".")
+    if not pieces or not all(piece.isdigit() for piece in pieces):
+        return None
+    return tuple(int(piece) for piece in pieces)
+
+
+def _renderer_version(directory: Path) -> tuple[int, ...] | None:
+    """Read a renderer tree's build version.
+
+    The bundled tree ships ``version.json`` ({"version": ...}); a module store
+    directory has no version.json and carries the build in module.json's
+    ``build_version``.
+    """
+    for filename, key in (("version.json", "version"), (MODULE_MANIFEST_JSON, "build_version")):
+        try:
+            data = json.loads((directory / filename).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(data, dict):
+            version = _version_key(data.get(key))
+            if version is not None:
+                return version
+    return None
+
+
+def _bundled_renderer_preferred(root: Path, module_dir: Path) -> bool:
+    """True when Fluxer serves the bundled renderer instead of the module store.
+
+    Fluxer's module updater retires an installed ``fluxer_renderer`` module
+    when "the renderer bundled with this shell is at least as new"
+    (main.log: ``bundled-renderer-preferred``) and then serves
+    ``resources/app.asar.unpacked/dist/renderer``. Patching the module store in
+    that state is pointless: the module directory is deleted at the next
+    launch, so the patches vanish. Renderer patches must go to whichever tree
+    Fluxer will actually serve.
+    """
+    tree = _unpacked_renderer_root(root)
+    if tree is None:
+        return False
+    if not module_dir.is_dir():
+        return True
+    bundled = _renderer_version(tree)
+    module = _renderer_version(module_dir)
+    if bundled is None or module is None:
+        return False
+    return bundled >= module
+
+
+def _resolve_renderer_target(root: Path, relative: str, modules_root: Path | None = None) -> tuple[Path, dict[str, Any] | None]:
+    """Resolve a fluxer_renderer target to the tree Fluxer actually serves.
+
+    Prefer the bundled tree when no module is installed (or its directory is
+    gone) and whenever the bundled renderer is at least as new as the module
+    build - in that state Fluxer retires the module and serves bundled, so a
+    module-store patch would be discarded on the next launch.
+    """
+    rel_path = Path(*[part for part in relative.split("/") if part])
+    if rel_path.is_absolute() or ".." in rel_path.parts:
+        raise ValueError(f"invalid module-relative path: {relative}")
+    module_error: Exception | None = None
+    module_meta: dict[str, Any] | None = None
+    module_target: Path | None = None
+    try:
+        module_target, module_meta = _module_target(RENDERER_MODULE_NAME, relative, modules_root)
+    except (FileNotFoundError, ValueError) as error:
+        module_error = error
+    bundled = _unpacked_renderer_root(root)
+    if bundled is not None and (
+        module_meta is None or _bundled_renderer_preferred(root, Path(module_meta["dir"]))
+    ):
+        return (bundled / rel_path).resolve(), None
+    if module_meta is not None and module_target is not None:
+        return module_target, module_meta
+    assert module_error is not None
+    raise module_error
+
+
 def resolve_target(root: Path, raw: str, modules_root: Path | None = None) -> tuple[Path, dict[str, Any] | None]:
     """Map a manifest target to an absolute path plus optional module metadata."""
     raw = raw.replace("\\", "/")
@@ -319,6 +403,8 @@ def resolve_target(root: Path, raw: str, modules_root: Path | None = None) -> tu
         if "/" not in rest:
             raise ValueError(f"module target needs @module:<name>/<path>: {raw}")
         name, relative = rest.split("/", 1)
+        if name == RENDERER_MODULE_NAME:
+            return _resolve_renderer_target(root, relative, modules_root)
         return _module_target(name, relative, modules_root)
     target = (root / raw).resolve()
     if root.resolve() not in target.parents:
@@ -524,15 +610,29 @@ def _resolve_patch_file(root: Path, patch, modules_root: Path | None = None) -> 
     """
     target, module = resolve_target(root, str(patch.target), modules_root)
     remapped = False
-    if patch.signature and module is not None:
+    scope_dir: Path | None = None
+    scope_rel: str | None = None
+    if module is not None:
+        scope_dir = Path(module["dir"])
+        scope_rel = module["rel"]
+    else:
+        # Bundled renderer tree (no committed module): signature remap still
+        # applies so renamed content-hashed chunks resolve without a re-pin.
+        raw = str(patch.target).replace("\\", "/")
+        prefix = MODULE_TARGET_PREFIX + RENDERER_MODULE_NAME + "/"
+        if raw.startswith(prefix):
+            scope_dir = _unpacked_renderer_root(root)
+            scope_rel = raw[len(prefix):]
+    if patch.signature and scope_dir is not None and scope_rel:
         states = _patch_pre_states(patch) | _post_hashes(patch)
         stale = not target.is_file() or sha256(target) not in states
         if stale:
-            found = _locate_by_signature(Path(module["dir"]), module["rel"], patch.signature)
+            found = _locate_by_signature(scope_dir, scope_rel, patch.signature)
             if found is not None:
                 if found != target:
-                    module = dict(module)
-                    module["rel"] = found.relative_to(Path(module["dir"])).as_posix()
+                    if module is not None:
+                        module = dict(module)
+                        module["rel"] = found.relative_to(Path(module["dir"])).as_posix()
                     target = found
                 remapped = True
     return target, module, remapped
@@ -813,6 +913,19 @@ def check(root: Path, manifest: Path, flags: dict | None = None) -> list[str]:
     return messages
 
 
+def _root_relative_target(root: Path, target: Path) -> str:
+    """Install-root-relative POSIX path recorded in backup/transaction state.
+
+    Module targets (``@module:<name>/<rel>``) contain ':' which is not a valid
+    Windows path character, so backups and transactions must name the resolved
+    location inside the install root instead of the manifest target string.
+    """
+    try:
+        return target.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError as error:
+        raise RuntimeError(f"patch target escapes Fluxer root: {target}") from error
+
+
 def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None = None) -> list[str]:
     results = check(root, manifest, flags)
     failures = [line for line in results if line.startswith("FAIL")]
@@ -862,9 +975,10 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                     if not existed:
                         entry["add"].append(module["rel"])
                 else:
-                    backup = backup_dir / str(patch.id) / str(patch.target)
+                    target_rel = _root_relative_target(root, target)
+                    backup = backup_dir / str(patch.id) / target_rel
                     transaction = {
-                        "id": patch.id, "target": str(patch.target),
+                        "id": patch.id, "target": target_rel,
                         "backup": str(backup.relative_to(root)) if existed else None,
                         "created": not existed,
                     }
@@ -893,12 +1007,6 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 output = (root / str(patch.output)).resolve()
                 if root.resolve() not in output.parents:
                     raise RuntimeError(f"patch {patch.id} output escapes Fluxer root")
-                existed = output.exists()
-                backup = backup_dir / str(patch.id) / str(patch.output)
-                if existed:
-                    backup.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(output, backup)
-                transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
                 lines = ["@echo off", "rem Generated by Fluxer Patch Bridge.", f"rem {patch.description}"]
                 for key, value in sorted((patch.env or {}).items()):
                     lines.append(f'set "{key}={value}"')
@@ -907,7 +1015,18 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                     if extra not in arguments:
                         arguments.append(extra)
                 lines.append("start \"\" " + "".join(o + " " for o in (patch.start_options or [])) + "\"%~dp0Fluxer.exe\" " + " ".join(arguments))
-                output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+                content = "\n".join(lines) + "\n"
+                # Byte-identical launcher bytes already in place -> nothing to do,
+                # so a no-op re-apply cannot replace the rollback point.
+                if output.is_file() and output.read_text(encoding="utf-8", errors="replace") == content:
+                    continue
+                existed = output.exists()
+                backup = backup_dir / str(patch.id) / str(patch.output)
+                if existed:
+                    backup.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(output, backup)
+                transactions.append({"id": patch.id, "target": str(patch.output), "backup": str(backup.relative_to(root)) if existed else None, "created": not existed})
+                output.write_text(content, encoding="utf-8")
                 continue
             if module is not None:
                 # One backup slot per patch: chained patches on the same file
@@ -923,8 +1042,9 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 entry = touched_modules.setdefault(module["module"], {"dir": module["dir"], "rels": [], "add": []})
                 entry["rels"].append(module["rel"])
             else:
-                backup = backup_dir / str(patch.id) / patch.target
-                transaction = {"id": patch.id, "target": str(patch.target), "backup": str(backup.relative_to(root)), "created": False}
+                target_rel = _root_relative_target(root, target)
+                backup = backup_dir / str(patch.id) / target_rel
+                transaction = {"id": patch.id, "target": target_rel, "backup": str(backup.relative_to(root)), "created": False}
             backup.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(target, backup)
             # Registered before the write so a rejected/unexpected post hash

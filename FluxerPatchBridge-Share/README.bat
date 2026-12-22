@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.16"
+set "VERSION=0.5.17"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,15 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.17 highlight - survives Fluxer serving its BUNDLED renderer:
+echo since Fluxer build 2026.1221.210856 the app retires the downloaded
+echo renderer module (main.log: "bundled-renderer-preferred") and serves
+echo app.asar.unpacked/dist/renderer instead, so patches written to the old
+echo module store vanished and the audio overlay was gone. The bridge now
+echo patches whichever renderer Fluxer will actually serve (bundled when it
+echo is at least as new as the module build), remaps renamed chunks there by
+echo signature too, and rollback restores every file byte-identically.
 echo.
 echo 0.5.16 highlight - the >100% suppression expander actually attenuates:
 echo the noise floor tracker rose so slowly (~14 s) that its threshold sat

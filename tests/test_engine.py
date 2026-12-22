@@ -278,6 +278,124 @@ class ModuleTargetResolutionTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "neither committed nor staged"):
                 resolve_target(root, "@module:fluxer_renderer/index.html", modules_root=base)
 
+    def _bundled_root(self, tmp, version="2026.1221.210856"):
+        import json
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import UNPACKED_RENDERER_RELS
+
+        root = Path(tmp) / "app"
+        bundled = root.joinpath(*UNPACKED_RENDERER_RELS)
+        bundled.mkdir(parents=True, exist_ok=True)
+        (bundled / "version.json").write_text(json.dumps({"version": version}), encoding="utf-8")
+        (bundled / "index.html").write_text("bundled", encoding="utf-8")
+        return root, bundled
+
+    def test_falls_back_to_bundled_renderer_when_module_is_gone(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bundled = self._bundled_root(tmp)
+            base = Path(tmp) / "modules"
+            base.mkdir()
+            # Fluxer retired the renderer module (bundled-renderer-preferred):
+            # the store entry is gone, floor still pins the retired hash.
+            (base / "state.json").write_text(json.dumps({
+                "committed": {"fluxer_grammar_json": "abc"},
+                "staged": None,
+                "floor": {"fluxer_renderer": "469d58495b2be7c9"},
+            }), encoding="utf-8")
+
+            resolved, module = resolve_target(root, "@module:fluxer_renderer/index.html", modules_root=base)
+            self.assertEqual(resolved, (bundled / "index.html").resolve())
+            self.assertIsNone(module)
+
+    def test_bundled_renderer_wins_when_at_least_as_new_as_module(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bundled = self._bundled_root(tmp, "2026.1221.210856")
+            base = Path(tmp) / "modules"
+            module = base / "store" / "fluxer_renderer" / "renderer-hash"
+            module.mkdir(parents=True)
+            (module / "index.html").write_text("module", encoding="utf-8")
+            (module / "module.json").write_text(json.dumps({
+                "module": "fluxer_renderer", "build_version": "2026.1221.210856", "files": []
+            }), encoding="utf-8")
+            (base / "state.json").write_text(json.dumps({
+                "committed": {"fluxer_renderer": "renderer-hash"}, "staged": None
+            }), encoding="utf-8")
+
+            resolved, meta = resolve_target(root, "@module:fluxer_renderer/index.html", modules_root=base)
+            self.assertEqual(resolved, (bundled / "index.html").resolve())
+            self.assertIsNone(meta)
+
+    def test_module_renderer_wins_when_newer_than_bundled(self):
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge.engine import resolve_target
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, _bundled = self._bundled_root(tmp, "2026.1221.210856")
+            base = Path(tmp) / "modules"
+            module = base / "store" / "fluxer_renderer" / "renderer-hash"
+            module.mkdir(parents=True)
+            (module / "index.html").write_text("module", encoding="utf-8")
+            (module / "module.json").write_text(json.dumps({
+                "module": "fluxer_renderer", "build_version": "2026.1222.100000", "files": []
+            }), encoding="utf-8")
+            (base / "state.json").write_text(json.dumps({
+                "committed": {"fluxer_renderer": "renderer-hash"}, "staged": None
+            }), encoding="utf-8")
+
+            resolved, meta = resolve_target(root, "@module:fluxer_renderer/index.html", modules_root=base)
+            self.assertEqual(resolved, (module / "index.html").resolve())
+            self.assertEqual(meta["module"], "fluxer_renderer")
+            self.assertEqual(meta["rel"], "index.html")
+
+    def test_bundled_tree_signature_remap_finds_renamed_chunk(self):
+        import hashlib
+        import json
+        import tempfile
+        from pathlib import Path
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, bundled = self._bundled_root(tmp)
+            assets = bundled / "assets"
+            assets.mkdir()
+            old_sig = "const SIGNATURE_SNIPPET_XYZ = 1;"
+            (assets / "newchunk000000000000.js").write_text(old_sig + "var x=1;", encoding="utf-8")
+            base = Path(tmp) / "modules"
+            base.mkdir()
+            (base / "state.json").write_text(json.dumps({"committed": {}, "staged": None}), encoding="utf-8")
+            manifest = Path(tmp) / "manifest.json"
+            manifest.write_text(json.dumps({
+                "schema": 1, "target": {"name": "fluxer"},
+                "patches": [{
+                    "id": "chunk-remap", "kind": "replace", "enabled": True, "source": "test",
+                    "target": "@module:fluxer_renderer/assets/oldchunk000000000000.js",
+                    "sha256": "0" * 64, "sha256_alt": [],
+                    "signature": old_sig,
+                    "replacements": [{"old": "var x=1;", "new": "var x=2;"}],
+                }],
+            }), encoding="utf-8")
+
+            orig = engine._modules_root
+            engine._modules_root = lambda: base
+            try:
+                lines = engine.check(root, manifest)
+                self.assertTrue(any(l.startswith("OK   chunk-remap: signature remap -> newchunk000000000000.js") for l in lines), lines)
+                self.assertFalse(any(l.startswith("FAIL") for l in lines), lines)
+            finally:
+                engine._modules_root = orig
+
 
 class ReplaceByteExactTests(unittest.TestCase):
     def test_replace_keeps_lf_bytes_and_enforces_old_count(self):
