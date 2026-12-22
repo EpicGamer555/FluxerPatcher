@@ -28,9 +28,9 @@ A full clickable tutorial is included: [README.bat](README.bat) — it walks thr
 
 Menu option `9` toggles between **Hardware GPU (discrete)** and **iGPU
 (integrated)**. The choice is stored in `%LOCALAPPDATA%\FluxerPatchBridge\gpu.txt`
-and written into both generated launcher `.bat` files the next time you apply:
+and written into the startup profile the next time you apply:
 
-| Choice | Chromium switch added to the launchers |
+| Choice | Chromium switch added to normal startup |
 |---|---|
 | Hardware GPU (default) | `--force_high_performance_gpu` |
 | iGPU (integrated) | `--force_low_power_gpu` |
@@ -43,7 +43,7 @@ Run-Fluxer-Bridge.bat --hardware-gpu apply "C:\Path\To\Fluxer"
 ```
 
 `--encode` adds `--enable-features=AcceleratedVideoEncoder` and `--decode` adds
-`--enable-accelerated-video-decode` to the launcher arguments. Windows Chromium
+`--enable-accelerated-video-decode` to normal startup. Windows Chromium
 already enables hardware video encode/decode by default, so these switches are
 only needed on builds that gate them. On the CLI the same flags exist on
 `check` and `apply` (`--igpu`, `--hardware-gpu`, `--encode`, `--decode`).
@@ -139,19 +139,14 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
-### Optional low-memory launcher (0.5.22)
+### Normal startup and per-person RNNoise (0.5.23)
 
-Quit Fluxer including the tray, extract the bridge ZIP and run `Run-Fluxer-Bridge.bat`. Check, then use **[3] Apply patches**. Start **`Fluxer-LowMemory.bat`** from the folder containing `Fluxer.exe`. To switch back, fully quit again and use your normal shortcut. Starting a second copy while Fluxer is running may leave the old options in effect. The other launchers are unchanged.
+Fully quit Fluxer including the tray. Extract the ZIP, open `Run-Fluxer-Bridge.bat`, check and select **[3] Apply patches**. Launch normally from your existing shortcut. No shortcut editing, extra launcher or background patcher. Reapply after a Fluxer update if it replaces patched files. Older BATs are not deleted; stop using them. Roll back the last apply with [4].
 
-This separate launcher requests these Chromium options, alongside your existing bridge GPU selection:
+Open the gear by **Noise cancel (others)** and enable suppression. Under **People in call**, choose **RNNoise** (instead of the neural chain), **Off** (unfiltered, not muted), or **Default** (global settings). Only incoming Web Audio microphones are listed, by participant name or identity. Choices follow the participant object, not display names; rejoining can reset them. Master Off bypasses all. Strength still applies. No microphone uplink changes.
 
-- `--renderer-process-limit=2`
-- `--disable-gpu-shader-disk-cache`
-- `--gpu-program-cache-size-kb=1024`
-- `--enable-low-end-device-mode`
-- `--disable-back-forward-cache`
+`Fluxer-Startup.json` replaces the three generated BATs. Bootstrap requests low-end mode, renderer limit 2, shader disk cache off, 1024 KB program cache instead of disabling it, back-forward cache off, HTTP cache off and minimal media/disk caches. Windows main process requests Below Normal priority and streaming GPU priority override off. No fixed CPU affinity: the old mask is hardware-specific. Caching and scrolling can suffer; no guaranteed memory savings. [9] then [3] updates GPU selection. `--igpu` requests `--force_low_power_gpu`, hardware default `--force_high_performance_gpu`; `--encode` adds AcceleratedVideoEncoder and `--decode` requests accelerated video decode. Windows graphics preferences can override GPU choice; Chromium can ignore codec switches on Windows.
 
-The renderer limit is a hint, not a hard cap. The shader disk cache is distinct from GPU memory; 1024 KB requests a program cache budget, not a total VRAM limit. Low-end mode may reduce smoothness, and shader compilation or back navigation may take longer. Electron may ignore individual switches. No fixed RAM savings are claimed. Compare the same room and workload after separate cold starts. This profile does not disable the HTTP cache or pin CPU cores.
 
 ### Idle-time garbage collection (0.5.21)
 
@@ -231,10 +226,7 @@ restores the most recent transaction.
 
 The included manifest contains Fluxer specific optimizations:
 it lowers the priority of five font preload hints in the unpacked renderer so
-the initial JavaScript boot can start first, and creates a
-`Fluxer-NoDiskCache.bat` launcher. That launcher passes Chromium's
-`--disable-http-cache`, `--disk-cache-size=1`, `--media-cache-size=1`, and
-`--disable-gpu-program-cache` switches. These switches limit Chromium caches;
+the initial JavaScript boot can start first, and installs the startup profile described above. These switches limit Chromium caches;
 they do not disable Windows pagefile swapping or Fluxer's account and update
 storage. The changes are reversible and are validated by their replacement text, so
 they keep working across Fluxer builds while the edited code is unchanged.

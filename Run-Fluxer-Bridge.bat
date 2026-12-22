@@ -225,7 +225,7 @@ if not exist "%CONFIG_DIR%" md "%CONFIG_DIR%" >nul 2>&1
 set "GPU_FLAG=--hardware-gpu"
 if /i "%GPU_MODE%"=="igpu" set "GPU_FLAG=--igpu"
 echo GPU selection saved: %GPU_LABEL%
-echo Run [3] Apply patches to rewrite the launcher .bat files with this GPU setting.
+echo Run [3] Apply patches to update normal startup with this GPU setting.
 set "RESULT=0"
 goto :finished
 

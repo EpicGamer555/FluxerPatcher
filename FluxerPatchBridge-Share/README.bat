@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.22"
+set "VERSION=0.5.23"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -127,7 +127,7 @@ echo   7 - Restore the original app.asar from the slim backup.
 echo   8 - Backup cleanup. Prunes patch backups older than 30 days.
 echo       In-app RAM GC is the index-gc-memory-20min patch (applied by option 3).
 echo   9 - Toggle GPU (iGPU/Hardware). Saves your GPU choice; run 3
-echo       (apply) after toggling to rewrite the launcher .bat files.
+echo       (apply) after toggling to update normal startup.
 echo   Q - Quit. No changes.
 echo.
 echo GPU selection (option 9):
@@ -140,7 +140,7 @@ echo   Developer flags also work from the command line:
 echo     Run-Fluxer-Bridge.bat --igpu apply "C:\Path\To\Fluxer"
 echo     Run-Fluxer-Bridge.bat --hardware-gpu --encode --decode apply "..."
 echo   --encode adds --enable-features=AcceleratedVideoEncoder and
-echo   --decode adds --enable-accelerated-video-decode to the launchers.
+echo   --decode adds --enable-accelerated-video-decode to normal startup.
 echo.
 echo Rule of thumb: 1, read the output, 2, read it again, then 3.
 echo.
@@ -187,8 +187,8 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
-echo 0.5.22 - After Apply, fully exit Fluxer and run Fluxer-LowMemory.bat
-echo next to Fluxer.exe. Use your usual shortcut after exiting to switch back.
+echo 0.5.23 - Apply with [3], then launch from your normal shortcut.
+echo Noise cancel gear: People in call - Default, RNNoise or Off.
 echo.
 echo 0.5.21 - Idle-time routine GC, measure cleanup and gcMs in main.log.
 echo.
@@ -304,7 +304,7 @@ echo 0.3.2 fix - menu option 3 closed the window instead of applying
 echo (it jumped to a missing label). The GPU/iGPU toggle is back as menu
 echo option 9 and now really works: your choice is saved in
 echo %%LOCALAPPDATA%%\FluxerPatchBridge\gpu.txt and written into both
-echo generated launcher .bat files the next time you apply.
+echo startup settings the next time you apply.
 echo   Hardware GPU (default) -> --force_high_performance_gpu
 echo   iGPU (integrated)      -> --force_low_power_gpu
 echo.
