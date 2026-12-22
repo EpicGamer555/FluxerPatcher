@@ -454,7 +454,8 @@
     "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
     "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
     "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
-    "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257"
+    "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257",
+    "f1bc49231354b76ad9828f9496ed243d5a717f3372b8fb82e9c5d8844ade41b2"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1236,8 +1237,84 @@
     "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
     "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
     "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
-    "dd2401736e7b5b48ec9643bcfa55c5d9b91bff2697a7453dd6efdeffeda06b63"
+    "dd2401736e7b5b48ec9643bcfa55c5d9b91bff2697a7453dd6efdeffeda06b63",
+    "f1bc49231354b76ad9828f9496ed243d5a717f3372b8fb82e9c5d8844ade41b2"
    ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "main-webrtc-zero-copy-capture",
+   "source": "electron-adapter",
+   "description": "0.5.19: on win32, also enable Chromium features ZeroCopyDesktopCapture and WebRtcAllowWgcUsingTexture in the main-process enable-features set (keeps WebRtcAV1HWEncode and the process.platform===\"win32\" guard intact).",
+   "enabled": true,
+   "kind": "asar-replace",
+   "target": "resources/app.asar",
+   "inner": "dist/main/chunks/chunk-ZAZSLW3Q.js",
+   "replacements": [
+    {
+     "old": "function Ode(e){process.platform===\"win32\"&&e.add(\"WebRtcAV1HWEncode\")}",
+     "new": "function Ode(e){process.platform===\"win32\"&&(e.add(\"WebRtcAV1HWEncode\"),e.add(\"ZeroCopyDesktopCapture\"),e.add(\"WebRtcAllowWgcUsingTexture\"))}",
+     "old_count": 1
+    }
+   ],
+   "sha256": "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257",
+   "sha256_alt": [
+    "78c902fcff6f89c50e8c9b0d83ab60b3d8a1db1a9373fa933e52a680f037fdd5",
+    "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257"
+   ],
+   "post_sha256": "f1bc49231354b76ad9828f9496ed243d5a717f3372b8fb82e9c5d8844ade41b2",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "renderer-screenshare-encode-budget",
+   "source": "fluxer-adapter",
+   "description": "0.5.19: lower the built-in 'screenshare' preset from high (1920x1080) to medium (1280x720) at the same 30 fps, so the default screen-share encode budget costs less CPU without changing any user-selectable quality setting.",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/c651c23f734d346b.js",
+   "replacements": [
+    {
+     "old": "let h={gaming:{resolution:\"ultra\",frameRate:60},screenshare:{resolution:\"high\",frameRate:30}};",
+     "new": "let h={gaming:{resolution:\"ultra\",frameRate:60},screenshare:{resolution:\"medium\",frameRate:30}};",
+     "old_count": 1
+    }
+   ],
+   "sha256": "346b34906ffdaad12d0207ec8c198d2d971fa2a2e61f0de5131ec3ae99f25971",
+   "post_sha256": "0c34ec9b3611e567471b54a527705afd3e05ca44edd1ce59096d27f55c01e0eb",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "post_sha256_alt": [
+    "f5b82ccca9237c1be73c635d06b2b53d04665d69614adc6c86e61db865a4291a"
+   ]
+  },
+  {
+   "id": "renderer-screenshare-degrade-by-resolution",
+   "source": "fluxer-adapter",
+   "description": "0.5.19: make the built-in 'screenshare' target degrade by framerate instead of resolution by default - bU's WebRTC degradationPreference decision now passes 'motion' instead of the 'text' track hint for screenshare targets, so w() returns maintain-framerate and WebRTC's quality scaler may downscale resolution under encoder load; track contentHint, capture constraints, bitrate and explicit degradationPreference overrides are untouched.",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/c651c23f734d346b.js",
+   "replacements": [
+    {
+     "old": "contentHint:b,degradationPreference:w({context:e.context,rung:u.rung,contentHint:b,maxBitrate:h})",
+     "new": "contentHint:b,degradationPreference:w({context:e.context,rung:u.rung,contentHint:\"screenshare\"===r.mode?\"motion\":b,maxBitrate:h,degradationPreference:e.degradationPreference})",
+     "old_count": 1
+    }
+   ],
+   "sha256": "0c34ec9b3611e567471b54a527705afd3e05ca44edd1ce59096d27f55c01e0eb",
+   "sha256_alt": [
+    "346b34906ffdaad12d0207ec8c198d2d971fa2a2e61f0de5131ec3ae99f25971",
+    "0c34ec9b3611e567471b54a527705afd3e05ca44edd1ce59096d27f55c01e0eb"
+   ],
+   "post_sha256": "f5b82ccca9237c1be73c635d06b2b53d04665d69614adc6c86e61db865a4291a",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"

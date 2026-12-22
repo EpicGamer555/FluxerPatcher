@@ -139,6 +139,32 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Lighter screen sharing (0.5.19)
+
+Three patches cut the CPU cost of screen sharing without touching audio or
+user-selectable quality settings:
+
+- `main-webrtc-zero-copy-capture` (asar patch) adds `ZeroCopyDesktopCapture`
+  and `WebRtcAllowWgcUsingTexture` to the main process `enable-features` set
+  on Windows, so a captured frame is not copied an extra time before the
+  encoder sees it. `WebRtcAV1HWEncode` and the win32 guard are kept as-is.
+- `renderer-screenshare-encode-budget` changes the built-in `screenshare`
+  preset from `high` (1920x1080) to `medium` (1280x720) at the same 30 fps.
+  One preset object feeds both the capture constraints and the published
+  `screenShareEncoding`, so capture and publish stay at 30/30; Custom mode
+  still uses the resolution and frame rate you pick.
+- `renderer-screenshare-degrade-by-resolution` makes the built-in
+  `screenshare` target use WebRTC's `maintain-framerate` degradation
+  preference, so the quality scaler may drop resolution when the encoder is
+  CPU-constrained instead of holding 1080p and stalling. The track
+  `contentHint`, bitrate and any explicit `degradationPreference` override
+  are untouched; a custom choice can still restore `maintain-resolution`.
+
+Not measured in-app: verify with Task Manager (Fluxer renderer + GPU process)
+or `chrome://webrtc-internals` (`outbound-rtp` `totalEncodeTime`/`framesEncoded`,
+`qualityLimitationReason`) during a 1080p30 share before/after enabling the
+patches.
+
 ## Command-line usage
 
 ```text

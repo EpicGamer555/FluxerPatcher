@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.18"
+set "VERSION=0.5.19"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -186,6 +186,16 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.19 highlight - lighter screen sharing (less CPU):
+echo three screen-share patches: main-webrtc-zero-copy-capture turns on
+echo ZeroCopyDesktopCapture and WebRtcAllowWgcUsingTexture on Windows (the
+echo captured frame is not copied an extra time); renderer-screenshare-
+echo encode-budget lowers the default screenshare preset from high (1080p)
+echo to medium (720p) at the same 30 fps; renderer-screenshare-degrade-by-
+echo resolution lets the encoder drop resolution instead of frames when it
+echo cannot keep up (maintain-framerate), so a busy CPU no longer forces
+echo full-resolution encoding. Custom quality settings still work.
 echo.
 echo 0.5.18 highlight - memory GC every 20 minutes:
 echo the new index-gc-memory-20min patch runs a full V8 major GC in the
