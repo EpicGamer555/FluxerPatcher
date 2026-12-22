@@ -4,6 +4,8 @@
 //   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
 //                    {t:'stages', stages:{dfn,gtcrn,dtln}, ack:true, ackId}   (takes effect on the next block;
 //                      missing models load lazily and the worker answers {t:'ack', ackId, ok, message} when ready)
+//                    {t:'stages', id, stages:{dfn,gtcrn,dtln}}   per-track subset inside the loaded selection
+//                      (a global {t:'stages'} without id clears every override)
 //                    {t:'attach', id, port:<MessagePort>}   (worklet <-> worker direct channel, no main-thread hop)
 //                    {t:'in', id, q, buf:Float32Array|ArrayBuffer(B*128 float32)}   {t:'kill', id}
 //   worker -> main : {t:'ready', initMs, models:[...]}   {t:'log', line}   {t:'error', id, message}
@@ -14,6 +16,7 @@ var urls = null, ort = null, C = null, ready = false, dfnInit = null;
 var sessions = {}; // dfn, gtcrn, dtln1, dtln2 — loaded on demand
 var stages = { dfn: true, gtcrn: false, dtln: false }; // which neural stages run
 var chains = new Map(); // id -> { ch: StreamChain }
+var perStages = new Map(); // track id -> stage subset this track runs (always inside `stages`)
 var queue = Promise.resolve();
 var loadP = Promise.resolve();
 var loadingNow = false;
@@ -46,7 +49,9 @@ self.onmessage = function (ev) {
   var d = (ev && ev.data) || {};
   var id = d.id == null ? null : d.id;
   if (d.t === 'stages') {
+    if (id != null) { perStages.set(id, normStages(d.stages)); return; } // per-track subset (cheaper stages for one chain)
     stages = normStages(d.stages);
+    perStages.clear(); // a new global selection restarts every track on the new set
     pendingInitStages = stages;
     if (d.ack) {
       var ackId = d.ackId;
@@ -61,14 +66,14 @@ self.onmessage = function (ev) {
   }
   if (d.t === 'init') { if (d.stages) pendingInitStages = normStages(d.stages); enqueue(function () { return init(d); }, null, null); }
   else if (d.t === 'in') enqueue(function () { return runBlock(d, null); }, null, id);
-  else if (d.t === 'kill') enqueue(function () { chains.delete(d.id); return null; }, null, id);
+  else if (d.t === 'kill') enqueue(function () { chains.delete(d.id); perStages.delete(d.id); return null; }, null, id);
   else if (d.t === 'attach') {
     var port = d.port;
     if (!port) return;
     port.onmessage = function (e2) {
       var m = (e2 && e2.data) || {};
       if (m.t === 'in') enqueue(function () { return runBlock(m, port); }, port, m.id);
-      else if (m.t === 'kill') enqueue(function () { chains.delete(m.id); return null; }, port, m.id);
+      else if (m.t === 'kill') enqueue(function () { chains.delete(m.id); perStages.delete(m.id); return null; }, port, m.id);
     };
     if (port.start) port.start();
   }
@@ -176,12 +181,12 @@ async function init(d) {
 
 async function runBlock(d, port) {
   if (!ready) throw new Error('worker not ready');
-  for (var guard = 0; guard < 4 && !modelsReady(stages); guard++) {
+  var st = perStages.get(d.id) || stages;
+  for (var guard = 0; guard < 4 && !modelsReady(st); guard++) {
     startLoad();
     await loadP;
   }
-  if (!modelsReady(stages)) throw new Error('models not loaded for stages ' + sig(stages));
-  var st = stages;
+  if (!modelsReady(st)) throw new Error('models not loaded for stages ' + sig(st));
   var ent = chains.get(d.id);
   if (!ent) {
     ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }, { stages: st }) };

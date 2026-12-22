@@ -88,29 +88,27 @@ models that process every stream in sequence:
   session, so >100 % never audibly attenuated. The worklet also
   zeroes any non-finite sample from a bad block so a track can never be muted by
   one bad frame. Settings rev 4 resets saved stage selections to DFN3 (no AEC).
-- Each participant track gets its own inference worker (a pool of up to 8, one
-  track per worker). A worker is reserved the moment it is handed to a track
-  and only attaches after it has acknowledged that the selected stage models
-  are loaded, so re-selecting stages (which re-arms every track at once) never
-  gives two tracks the same worker and never queues audio blocks behind a model
-  load. Demoting one track no longer terminates its worker; only a stalled
-  worker is retired.
+- Inference runs in a shared pool of up to 6 wasm workers (8 when DTLN is
+  selected). Each track keeps its own stream state inside its assigned worker
+  and only attaches after the worker has acknowledged that the selected stage
+  models are loaded, so re-selecting stages (which re-arms every track at once)
+  never queues audio blocks behind a model load. Demoting one track does not
+  terminate its worker; only a stalled worker is retired.
 - If the chain cannot start (old Chromium without `DecompressionStream`, load
   failure, init timeout) the overlay falls back to the RNNoise engine from 0.2
   for the whole chain. If a track cannot keep realtime only that track is
   demoted to RNNoise; other tracks keep their neural chain. The watchdog waits
   6 s after attach, needs 3 consecutive stats windows with more than 20 %
-  missing quanta, and separates causes: when the worker's current average
-  inference time exceeds 60 % of the 8 ms block it trims the extra neural
-  stages to DFN3 first and only uses RNNoise when a
-  single stage is still too slow; results that are merely late while inference
-  is fast are logged once and never demote. The decision uses the current
-  average ms/block, not an all-time peak - one slow block no longer trims a
-  DFN3+DTLN chain back to DFN3 and overwrites the saved stage selection.
-  A chain that stops reporting stats for 2.5 s is re-armed automatically.
+  missing quanta, and separates causes: a slow track is first trimmed to its
+  cheapest enabled neural stage (DFN3 when enabled) and re-armed on the neural
+  chain; only a single-stage track that is still slow uses RNNoise, with a 20 s
+  retry back to the neural chain; results that are merely late while inference
+  is fast are logged once and never demote. Quanta that were never sent because
+  admission was closed are not underruns. A chain that stops reporting stats
+  for 2.5 s is re-armed automatically.
 - The same controls apply: Settings -> Voice and Video -> Voice channels ->
   Noise suppression, the in-call pill, and `Alt+Shift+N`. For checks,
-  `window.__fluxerRxNS.version` is `12`, `window.__fluxerRxNS.engine()` reports
+  `window.__fluxerRxNS.version` is `16`, `window.__fluxerRxNS.engine()` reports
   `{name, chainBroken, chainSlow}`, `chainStats()` returns the last worklet
   statistics (`q, underruns, late, lateStale, received, accepted, lagAvg,
   lagMax, msAvg, msMax, errors, ...`) and `diagnostics()` /
@@ -138,6 +136,13 @@ models that process every stream in sequence:
   and rolled back with the rest of the manifest.
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
+
+### Busy calls and 30-player rooms (0.5.27)
+
+- A 30-person call no longer walks every track back to RNNoise. Each worker gets an admission budget (`CHAIN_ADMIT_MS`, half of the 8 ms block): only tracks that are speaking right now and whose combined cost fits that budget send audio to the worker, loudest first, and a lone speaker is always admitted even when slow. Tracks that are not admitted keep their time-aligned dry signal through a soft idle gate (about -16.5 dB on anything below 2.5x the tracked noise floor, unity on speech), so speech onset is never delayed and quiet tracks cost no CPU.
+- A track whose neural chain is still too slow (3 bad stats windows after the 6 s warm-up) is first trimmed to its cheapest enabled neural stage (DFN3 when enabled, otherwise DTLN, then GTCRN) and re-armed on the neural chain. Only a single-stage track that is still slow parks on RNNoise, and that is temporary: after 20 s the guard re-arms it on the neural chain. The pool is sized for 30 tracks (six workers, eight with DTLN) and tracks share workers; the scheduler opens at most one speaking track per worker on the default DFN3 setting.
+- For Intel CPUs while gaming keep DFN3 alone (the default): measured on an i5-13500, DFN3 is 2.6 ms per 8 ms block on one worker thread, DTLN 3.2 ms, GTCRN 3.4 ms; DFN3 + GTCRN + DTLN together is 7-11 ms and leaves no headroom. When all stages are selected, a busy worker trims a slow track back to DFN3 instead of falling to RNNoise. A track that is not admitted simply plays the gated dry path; it is not demoted.
+- `diagnostics()` now reports `sched: {neural, admitted}` and per-track `trim`, `sending`, `active`, `cost`, `retryInMs`; `window.__fluxerRxNS.sched()` returns the summary. `window.__fluxerRxNS.version` is `16`.
 
 ### Startup repair (0.5.26)
 

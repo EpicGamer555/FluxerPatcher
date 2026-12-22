@@ -11,6 +11,11 @@
 // Output for input quantum q plays at quantum q+D (fixed delay, so the dry path can be delayed to match).
 // Ring slots are tagged with the block start quantum they hold: if a block is dropped as late the gap
 // uses time-aligned incoming audio instead of muting the speaker.
+// Activity gate (busy calls): the main thread decides which tracks may send blocks to the inference
+// workers ({t:'send', on}). A track whose admission is closed keeps its delayed dry signal, softened by a
+// mild downward expander so steady background noise is pushed down but speech always passes at full level.
+// Quanta that were never sent (before admission opened or after it closed) are NOT underruns: only a
+// missing result inside an admitted window counts, so gating never trips the slow-chain watchdog.
 class RxChainProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -50,6 +55,24 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.floor = -1;     // noise floor: <0 = unseeded; seeded from env on first boosted sample,
                          // then min-statistics (instant drop, ~2 s rise — never lets the expander go dead)
     this.gain = 1;       // smoothed expander gain
+    // Admission gate (set by the main thread's scheduler).
+    this.send = true;         // false = do not send blocks to the worker, play gated dry instead
+    this.neuralFrom = 0;      // quantum index from which playback expects worker results
+    this.neuralTo = Infinity; // quantum index at which the last admitted window ended
+    this.gatedQ = 0;          // quanta played through the idle (non-neural) path
+    this.gatedBlocks = 0;     // blocks not sent because admission was closed
+    // Activity detector: block RMS against a min-statistics noise floor (instant drop, ~5 s rise).
+    this.rms = 0;             // last block RMS
+    this.actFloor = 3e-4;     // noise floor estimate (linear RMS)
+    this.act = 0;             // 1 while speech-like energy is present (with hold)
+    this.holdBlocks = Math.max(1, o.actHold | 0 || 40); // activity hold after the last loud block (quanta-blocks, 3 per 8 ms)
+    this.lastActB = -10000;   // block index of the last active block
+    this.blockIdx = 0;
+    // Idle-path expander state (kept apart from the >100% boost expander so switching never clicks).
+    this.IDLE = 0.85;         // idle amount: noise below the gate stays ~-16.5 dB down, speech passes at unity
+    this.idleTarget = 1;      // per-block gate target set from block RMS vs the noise floor
+    this.idleGain = 1;
+    this.floorInit = false;
     this.data = null;
     this._onData = (ev) => {
       const d = ev && ev.data;
@@ -87,6 +110,15 @@ class RxChainProcessor extends AudioWorkletProcessor {
         if (!this.boost) { this.env = 0; this.floor = -1; this.gain = 1; }
         return;
       }
+      if (d && d.t === 'send') {
+        const on = !!d.on;
+        if (on !== this.send) {
+          this.send = on;
+          if (on) { this.neuralFrom = this.q; this.neuralTo = Infinity; }
+          else { this.neuralTo = this.q; }
+        }
+        return;
+      }
       if (d && d.t === 'destroy') {
         if (!this.dead) {
           this.dead = true;
@@ -114,11 +146,31 @@ class RxChainProcessor extends AudioWorkletProcessor {
       this.inBuf = new Float32Array(block.length);
       this.inFill = 0;
       const start = q - this.B + 1;
+      // Activity detector (runs even while admission is closed, so the main thread can open it).
+      let e = 0;
+      for (let i = 0; i < block.length; i++) e += block[i] * block[i];
+      const rms = Math.sqrt(e / block.length);
+      this.rms = rms;
+      if (!this.floorInit) { this.floorInit = true; this.actFloor = rms; } // seed from the first block so idle noise is gated at once
+      if (rms < this.actFloor) this.actFloor = rms;
+      else this.actFloor += (rms - this.actFloor) * 0.0015;
+      const thr = Math.max(this.actFloor * 3, 4e-4);
+      // Idle gate: below 2.5x the noise floor the track is treated as noise (softened); speech-like level passes at unity.
+      this.idleTarget = rms < Math.max(this.actFloor * 2.5, 3e-4) ? (1 - this.IDLE) : 1;
+      this.blockIdx++;
+      if (rms > thr) this.lastActB = this.blockIdx;
+      const act = (this.blockIdx - this.lastActB) < this.holdBlocks ? 1 : 0;
+      if (act !== this.act) {
+        this.act = act;
+        this.port.postMessage({ t: 'act', a: act, rms: Math.round(rms * 1e5) / 1e5 });
+      }
       // Drain model tails before parking bit-exact silence. Never gate quiet speech.
       let silent = true;
       for (let i=0;i<block.length;i++) if (block[i] !== 0) { silent=false; break; }
       if (!silent) this.tailBlocks = 40;
-      if (silent && !this.tailBlocks) {
+      if (!this.send) {
+        this.gatedBlocks++;   // admission closed: play the delayed dry signal through the idle expander
+      } else if (silent && !this.tailBlocks) {
         this.ring.fill(0,(start%this.cap)*128,(start%this.cap)*128+block.length);
         this.qtag[(start%this.cap)/this.B] = start;
       } else if (this.pending < Math.ceil(this.D/this.B)) {
@@ -128,6 +180,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
       }
     }
     const src = q - this.D;
+    let gated = false;
     if (out) {
       if (src < 0) {
         out.fill(0); // pipeline priming: no worker result can exist yet
@@ -140,20 +193,35 @@ class RxChainProcessor extends AudioWorkletProcessor {
         } else {
           const pos = (src % this.cap)*128;
           out.set(this.dry.subarray(pos,pos+128));
-          if (this.uFirst < 0) this.uFirst = src;
-          this.uLast = src;
-          this.underruns++;
+          if (src >= this.neuralFrom && src < this.neuralTo) {
+            if (this.uFirst < 0) this.uFirst = src;
+            this.uLast = src;
+            this.underruns++;
+          } else {
+            gated = true;   // never sent: idle path, soften residual noise (speech stays at full level)
+            this.gatedQ++;
+          }
         }
       }
     }
-    if (out && this.boost > 0) {
-      let env = this.env, fl = this.floor, g = this.gain;
+    if (out && gated) {
+      // Idle path: gain follows the per-block gate target (fast open 0.25/sample ~1 ms, slow close 0.0012 ~17 ms).
+      let g = this.idleGain;
+      const t = this.idleTarget;
+      for (let i = 0; i < out.length; i++) {
+        g += (t - g) * (t > g ? 0.25 : 0.0012);
+        out[i] *= g;
+      }
+      this.idleGain = g;
+    }
+    if (out && this.boost > 0 && !gated) {
       const b = this.boost;
+      let env = this.env, fl = this.floor, g = this.gain;
       const rise = 1 - Math.exp(-1 / (2 * sampleRate)); // ~2 s floor rise; the old 1.5e-6 (~14 s) kept thr below env for the whole session, so >100% never attenuated
       for (let i = 0; i < out.length; i++) {
         const x = out[i], ax = x < 0 ? -x : x;
         env += (ax - env) * (ax > env ? 0.35 : 0.0008);
-        if (fl < 0) fl = env; // unseeded floor: seed from the current envelope (boost was just enabled)
+        if (fl < 0) fl = env; // unseeded floor: seed from the current envelope
         if (env < fl) fl = env; else fl += (env - fl) * rise;
         const thr = fl * 4;
         let target = 1;
@@ -169,7 +237,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.q = q + 1;
     if (++this.since >= 200) {
       this.since = 0;
-      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, accepted: this.accepted, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot, msAvg: Math.round(this.msAvg * 100) / 100, msMax: Math.round(this.msMax * 100) / 100, lagAvg: Math.round(this.lagAvg * 100) / 100, lagMax: this.lagMax, errors: this.errors });
+      this.port.postMessage({ t: 'stats', q: this.q, underruns: this.underruns, late: this.late, received: this.received, accepted: this.accepted, uFirst: this.uFirst, uLast: this.uLast, lateBad: this.lateBad, lateStale: this.lateStale, lateSlot: this.lateSlot, msAvg: Math.round(this.msAvg * 100) / 100, msMax: Math.round(this.msMax * 100) / 100, lagAvg: Math.round(this.lagAvg * 100) / 100, lagMax: this.lagMax, errors: this.errors, act: this.act, rms: Math.round(this.rms * 1e5) / 1e5, gated: this.gatedQ, gatedBlocks: this.gatedBlocks, send: this.send ? 1 : 0 });
       this.msMax = 0;
       this.lagMax = 0;
     }
