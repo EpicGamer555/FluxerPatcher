@@ -139,6 +139,10 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Startup repair (0.5.26)
+
+Install Node.js 22 or newer (on PATH). Quit Fluxer completely and run [3] Apply again, even if the patches already show as applied. The final transaction checks packed main-process ES modules without executing them and repairs an exact legacy startup payload followed by a dangling comma. If validation fails, changes from this run are rolled back; an already broken installation may still need a clean reinstall. Check and dry-run alone do not perform this validation.
+
 ### Group call audio (0.5.25)
 
 - A single slow block no longer forces RNNoise. After six seconds of warm-up, three consecutive high-miss windows trigger per-track fallback. A missed block plays time-aligned unfiltered audio instead of a gap.

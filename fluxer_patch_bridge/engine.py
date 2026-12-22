@@ -653,6 +653,14 @@ def _simulate_chain(content: str, chain: list) -> dict[str, str]:
     for patch in chain:
         if not patch.enabled or not patch.replacements:
             continue
+        # The final memory profile rewrites --expose-gc, hiding the earlier
+        # chain markers. Do not inject a second startup block on reapply.
+        if patch.id in ('main-gc-expose-gc', 'main-gc-log-forward', 'main-startup-profile') and any(
+            item.id == 'main-memory-minimize' and item.replacements
+            and item.replacements[0]['new'] in content for item in chain
+        ):
+            verdicts[patch.id] = 'applied'
+            continue
         states = [change_state(content, change) for change in patch.replacements]
         if all(state == READY for state in states):
             verdicts[patch.id] = "ready"
@@ -926,6 +934,63 @@ def _root_relative_target(root: Path, target: Path) -> str:
         raise RuntimeError(f"patch target escapes Fluxer root: {target}") from error
 
 
+def _guard_main(root, target, selected, backup_dir, transactions):
+    """Check packed ESM without executing it, including no-op upgrades."""
+    archive = Archive.read(target)
+    files = {k: archive.data_for(v).decode('utf-8') for k, v in archive.iter_entries()
+             if k.startswith('dist/main/') and k.endswith(('.js', '.mjs')) and not v.get('unpacked')}
+    if not files:
+        return
+    key = 'dist/main/Bootstrap.js'
+    source = files.get(key, '')
+    change = None
+    # A legacy statement payload can strand the next comma operator.
+    # Only repair an exact payload boundary; never rewrite arbitrary commas.
+    blocks = {item.id: item.replacements[0]['new'] for item in selected
+              if item.id in ('main-startup-profile', 'main-memory-minimize')}
+    if len(blocks) == 2:
+        final = blocks['main-memory-minimize']
+        duplicate = blocks['main-startup-profile'] + ',' + final
+        if source.count(duplicate) == 1:
+            change = {'old': duplicate, 'new': final, 'old_count': 1}
+            files[key] = source.replace(duplicate, final)
+    for item in reversed(selected if not change else []):
+        if item.id not in ('main-memory-minimize', 'main-startup-profile', 'main-gc-log-forward'):
+            continue
+        payload = item.replacements[0]['new']
+        if source.count(payload + ',') == 1:
+            change = {'old': payload + ',', 'new': payload + ';', 'old_count': 1}
+            files[key] = source.replace(change['old'], change['new'])
+            break
+    node = shutil.which('node.exe' if os.name == 'nt' else 'node')
+    if not node:
+        raise RuntimeError('Install Node.js 22+ to validate Fluxer startup JavaScript, then retry Apply.')
+    script = """const vm=require('node:vm');
+for(const [path,src] of Object.entries(JSON.parse(require('node:fs').readFileSync(0,'utf8')))){
+ try { new vm.SourceTextModule(src,{identifier:path}) }
+ catch(e){console.error(path+': '+e.message);process.exit(1)}
+}"""
+    result = subprocess.run([node, '--experimental-vm-modules', '-e', script],
+                            input=json.dumps(files).encode(), capture_output=True, timeout=30,
+                            env={k:v for k,v in os.environ.items() if k.upper()!='NODE_OPTIONS'})
+    if result.returncode:
+        raise RuntimeError('Fluxer startup syntax check failed: ' + result.stderr.decode(errors='replace')[:500])
+    if change:
+        data = replace_in_archive(archive, {key: [dict(old=source, new=files[key], old_count=1)]})
+        backup = backup_dir / 'startup-syntax' / target.name
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(target, backup)
+        transactions.append(dict(id='startup-syntax', target=str(target.relative_to(root)),
+                                 backup=str(backup.relative_to(root)), created=False))
+        temp = target.with_suffix('.syntax.tmp')
+        try:
+            temp.write_bytes(data)
+            os.replace(temp, target)
+        finally:
+            temp.unlink(missing_ok=True)
+        _refresh_openasar_state(root, target)
+
+
 def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None = None) -> list[str]:
     results = check(root, manifest, flags)
     failures = [line for line in results if line.startswith("FAIL")]
@@ -1100,6 +1165,8 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 )
                 if result.returncode:
                     raise RuntimeError(f"patch {patch.id} failed: {result.stderr.strip()}")
+        if any(item.id == 'main-gc-log-forward' for item in selected):
+            _guard_main(root, root / 'resources/app.asar', selected, backup_dir, transactions)
         if touched_modules:
             _sync_modules(backup_dir, touched_modules)
     except Exception:
