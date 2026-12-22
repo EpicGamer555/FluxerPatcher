@@ -10,7 +10,7 @@
 // lagAvg, lagMax, errors, ...}; lag = this.q - block start quantum at result arrival (quanta, deadline = D).
 // Output for input quantum q plays at quantum q+D (fixed delay, so the dry path can be delayed to match).
 // Ring slots are tagged with the block start quantum they hold: if a block is dropped as late the gap
-// plays as one block of silence and audio resumes on the next block (no permanent stall).
+// uses time-aligned incoming audio instead of muting the speaker.
 class RxChainProcessor extends AudioWorkletProcessor {
   constructor(options) {
     super();
@@ -19,16 +19,18 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.B = Math.max(1, o.blockQuanta | 0 || 3); // quanta per block sent to the worker
     this.nb = Math.ceil((this.D + this.B + 4) / this.B); // ring slots (blocks)
     this.cap = this.nb * this.B;                          // ring length in quanta
+    this.dry = new Float32Array(this.cap * 128);
     this.ring = new Float32Array(this.cap * 128);
     this.qtag = new Float64Array(this.nb).fill(-1);       // block start quantum held by each slot
     this.inBuf = new Float32Array(this.B * 128);
     this.inFill = 0;
     this.q = 0;          // index of the quantum being processed
-    this.underruns = 0;  // quanta played as silence after warm-up
+    this.underruns = 0;  // quanta played unfiltered after warm-up
     this.late = 0;       // results dropped (stale, duplicate, or malformed)
     this.lateBad = 0;    // malformed results
     this.lateStale = 0;  // play-out quantum already passed
     this.lateSlot = 0;   // newer block already holds the slot
+    this.pending = 0; this.tailBlocks = 0;
     this.received = 0;   // 'out' messages seen
     this.errors = 0;     // worker error messages forwarded to the main thread
     this.accepted = 0;   // results stored into the ring (played on time)
@@ -52,10 +54,10 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this._onData = (ev) => {
       const d = ev && ev.data;
       if (d && d.t === 'error') { this.errors++; this.port.postMessage({ t: 'error', message: d.message, id: d.id }); return; }
+      this.pending = Math.max(0,this.pending-1);
       this.received++;
       if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
       for (let bi = 0; bi < d.buf.length; bi++) if (!isFinite(d.buf[bi])) d.buf[bi] = 0; // never let a non-finite sample silence the stream
-      if (d.ms > 6 && !this.slowSent) { this.slowSent = true; this.port.postMessage({t:'slow', ms:d.ms}); }
       if (typeof d.ms === 'number' && d.ms >= 0) { this.msAvg = this.msAvg ? this.msAvg * 0.9 + d.ms * 0.1 : d.ms; if (d.ms > this.msMax) this.msMax = d.ms; }
       const q0 = d.q | 0;
       if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }
@@ -103,12 +105,27 @@ class RxChainProcessor extends AudioWorkletProcessor {
     const q = this.q;
     if (inp && inp.length === 128) this.inBuf.set(inp, this.inFill);
     else this.inBuf.fill(0, this.inFill, this.inFill + 128);
+    const at = (q % this.cap) * 128;
+    if (inp && inp.length === 128) this.dry.set(inp, at);
+    else this.dry.fill(0, at, at+128);
     this.inFill += 128;
     if (this.inFill === this.inBuf.length) {
       const block = this.inBuf;
       this.inBuf = new Float32Array(block.length);
       this.inFill = 0;
-      this.data.postMessage({ t: 'in', id: this.id, q: q - this.B + 1, buf: block }, [block.buffer]);
+      const start = q - this.B + 1;
+      // Drain model tails before parking bit-exact silence. Never gate quiet speech.
+      let silent = true;
+      for (let i=0;i<block.length;i++) if (block[i] !== 0) { silent=false; break; }
+      if (!silent) this.tailBlocks = 40;
+      if (silent && !this.tailBlocks) {
+        this.ring.fill(0,(start%this.cap)*128,(start%this.cap)*128+block.length);
+        this.qtag[(start%this.cap)/this.B] = start;
+      } else if (this.pending < Math.ceil(this.D/this.B)) {
+        if (silent) this.tailBlocks--;
+        this.pending++;
+        this.data.postMessage({ t:'in', id:this.id, q:start, buf:block }, [block.buffer]);
+      }
     }
     const src = q - this.D;
     if (out) {
@@ -121,7 +138,8 @@ class RxChainProcessor extends AudioWorkletProcessor {
           const s = (src % this.cap) * 128;
           out.set(this.ring.subarray(s, s + 128));
         } else {
-          out.fill(0);
+          const pos = (src % this.cap)*128;
+          out.set(this.dry.subarray(pos,pos+128));
           if (this.uFirst < 0) this.uFirst = src;
           this.uLast = src;
           this.underruns++;

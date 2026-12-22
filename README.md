@@ -139,6 +139,12 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Group call audio (0.5.25)
+
+- A single slow block no longer forces RNNoise. After six seconds of warm-up, three consecutive high-miss windows trigger per-track fallback. A missed block plays time-aligned unfiltered audio instead of a gap.
+- Replaces the single worker with a shared pool (up to six workers, eight with DTLN), trading additional memory for parallel processing. Each track keeps its own model state. Sustained digital silence skips inference.
+- For busy rooms try GTCRN alone first. Combining models takes more CPU. Re-select your model after updating.
+
 ### Shared voice processing and memory cleanup (0.5.24)
 
 - Incoming neural voice tracks share one ONNX worker with separate stream state. A block over 6 ms switches that track to RNNoise. A single timing spike can trigger fallback.
