@@ -139,6 +139,20 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Optional low-memory launcher (0.5.22)
+
+Quit Fluxer including the tray, extract the bridge ZIP and run `Run-Fluxer-Bridge.bat`. Check, then use **[3] Apply patches**. Start **`Fluxer-LowMemory.bat`** from the folder containing `Fluxer.exe`. To switch back, fully quit again and use your normal shortcut. Starting a second copy while Fluxer is running may leave the old options in effect. The other launchers are unchanged.
+
+This separate launcher requests these Chromium options, alongside your existing bridge GPU selection:
+
+- `--renderer-process-limit=2`
+- `--disable-gpu-shader-disk-cache`
+- `--gpu-program-cache-size-kb=1024`
+- `--enable-low-end-device-mode`
+- `--disable-back-forward-cache`
+
+The renderer limit is a hint, not a hard cap. The shader disk cache is distinct from GPU memory; 1024 KB requests a program cache budget, not a total VRAM limit. Low-end mode may reduce smoothness, and shader compilation or back navigation may take longer. Electron may ignore individual switches. No fixed RAM savings are claimed. Compare the same room and workload after separate cold starts. This profile does not disable the HTTP cache or pin CPU cores.
+
 ### Idle-time garbage collection (0.5.21)
 
 `index-gc-idle-budget` upgrades the 0.5.20 renderer timer. Visible windows request idle time for routine GC (5 second timeout); hidden windows and older runtimes collect directly. A collection within the last minute skips that interval tick. Manual and high-water GC stay immediate and cancel queued work. Startup no longer counts DOM nodes; use `__fluxerGC.report()` on demand.

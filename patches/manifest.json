@@ -223,6 +223,30 @@
    ]
   },
   {
+   "id": "chromium-low-memory-launcher",
+   "source": "electron-adapter",
+   "description": "Optional low-memory Chromium profile (start Fluxer-LowMemory.bat after fully quitting Fluxer)",
+   "enabled": true,
+   "kind": "launcher",
+   "target": "Fluxer.exe",
+   "sha256": "49a070b73ef26f8b04ccb9e2a03eb875092fe70db874dd5f70ae1f798aa0edce",
+   "output": "Fluxer-LowMemory.bat",
+   "arguments": [
+    "--renderer-process-limit=2",
+    "--disable-gpu-shader-disk-cache",
+    "--gpu-program-cache-size-kb=1024",
+    "--enable-low-end-device-mode",
+    "--disable-back-forward-cache"
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "sha256_alt": [
+    "4c10725b267c035406ab4086e442ce7c9ef2278fb7dc05141e64bad92ed73593"
+   ]
+  },
+  {
    "id": "voice-loop-throttling",
    "source": "fluxer-adapter",
    "description": "Voice speaking detection at 100 ms; remote speaking analyser scheduler at 100 ms and skipped while hidden",

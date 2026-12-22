@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.21"
+set "VERSION=0.5.22"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -186,6 +186,9 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.22 - After Apply, fully exit Fluxer and run Fluxer-LowMemory.bat
+echo next to Fluxer.exe. Use your usual shortcut after exiting to switch back.
 echo.
 echo 0.5.21 - Idle-time routine GC, measure cleanup and gcMs in main.log.
 echo.
