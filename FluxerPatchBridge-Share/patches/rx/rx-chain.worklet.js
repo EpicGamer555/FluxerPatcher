@@ -45,7 +45,8 @@ class RxChainProcessor extends AudioWorkletProcessor {
     // >100% suppression: post-chain downward expander (extra attenuation of residual noise below speech)
     this.boost = 0;      // 0..1 = (strength-100)/100
     this.env = 0;        // fast envelope follower
-    this.floor = 0;      // slow-tracking noise floor (minimum statistics)
+    this.floor = -1;     // noise floor: <0 = unseeded; seeded from env on first boosted sample,
+                         // then min-statistics (instant drop, ~2 s rise — never lets the expander go dead)
     this.gain = 1;       // smoothed expander gain
     this.data = null;
     this._onData = (ev) => {
@@ -80,7 +81,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
       if (d && d.t === 'boost') {
         const a = +d.amt || 0;
         this.boost = a > 1 ? 1 : (a < 0 ? 0 : a);
-        if (!this.boost) { this.env = 0; this.floor = 0; this.gain = 1; }
+        if (!this.boost) { this.env = 0; this.floor = -1; this.gain = 1; }
         return;
       }
       if (d && d.t === 'destroy') {
@@ -129,10 +130,12 @@ class RxChainProcessor extends AudioWorkletProcessor {
     if (out && this.boost > 0) {
       let env = this.env, fl = this.floor, g = this.gain;
       const b = this.boost;
+      const rise = 1 - Math.exp(-1 / (2 * sampleRate)); // ~2 s floor rise; the old 1.5e-6 (~14 s) kept thr below env for the whole session, so >100% never attenuated
       for (let i = 0; i < out.length; i++) {
         const x = out[i], ax = x < 0 ? -x : x;
         env += (ax - env) * (ax > env ? 0.35 : 0.0008);
-        if (env < fl) fl = env; else fl += (env - fl) * 1.5e-6;
+        if (fl < 0) fl = env; // unseeded floor: seed from the current envelope (boost was just enabled)
+        if (env < fl) fl = env; else fl += (env - fl) * rise;
         const thr = fl * 4;
         let target = 1;
         if (thr > 1e-6) {

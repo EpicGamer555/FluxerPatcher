@@ -72,8 +72,8 @@
      "old_count": 1
     }
    ],
-   "sha256": "2d77c6677a3dcd67bdea74a4da6b79afdd824e55520d9f115b669c7ac5d1452d",
-   "post_sha256": "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
+   "sha256": "48de513d6686dc96347a13214f1520e6513a61e5a49bcbad9385c2abac9faa0a",
+   "post_sha256": "77211e604f760829f42fcc9ce69781be7249517e5fe9ddebf879ad01bfddf119",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
@@ -98,13 +98,16 @@
     "55d16614632c71227fc0d70fde53c0d25922fd620ebf3ad881ca5ccfae4824ca",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "sha256_alt": [
     "461dda156d2f89f8c59abbe5df7cc5f8ae0a735fc715b4cfdfdbc3b199d74dea",
     "b084838fa54782fb001ea52a9ce33a3d5d337e2691b2c9e9038b06af97641bb7",
     "ac54af81afa379da4f7d950ae12a20b4c9f9b14e5dfd66abc64a1517f150d46d",
-    "67741cb626f5f67a163c54d15c751df9119d6032cb6c5cdf4793de51942ec8f0"
+    "67741cb626f5f67a163c54d15c751df9119d6032cb6c5cdf4793de51942ec8f0",
+    "2d77c6677a3dcd67bdea74a4da6b79afdd824e55520d9f115b669c7ac5d1452d"
    ],
    "signature": "/assets/c98bd5cb983ca6f3.woff2\" rel=\"preload\" type=\"font/woff2\"><link as=\"font\" "
   },
@@ -122,15 +125,16 @@
      "old_count": 1
     }
    ],
-   "sha256": "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
+   "sha256": "77211e604f760829f42fcc9ce69781be7249517e5fe9ddebf879ad01bfddf119",
    "sha256_alt": [
     "461dda156d2f89f8c59abbe5df7cc5f8ae0a735fc715b4cfdfdbc3b199d74dea",
     "f7a7045e1a19ab48556f9ecc492615091187dddee3ba366d27684661abfa2a94",
     "e1e99f0c65467e2d0362c895acd9eeed4f49ac6b33710c35bdf6a424e0b63a42",
     "1021305470753885f1eb5d125a4d51d766916e371cd1a6f351de0d655516558c",
-    "55d16614632c71227fc0d70fde53c0d25922fd620ebf3ad881ca5ccfae4824ca"
+    "55d16614632c71227fc0d70fde53c0d25922fd620ebf3ad881ca5ccfae4824ca",
+    "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19"
    ],
-   "post_sha256": "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
+   "post_sha256": "d17f79d986b30033791b696170ccfe4202fe699d16ba2c26ca1d20715f80ebcb",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
@@ -153,7 +157,9 @@
     "db5780eda3fe80f06a860a2d43fde034bb7d3128637921bfed8bc3a437302f02",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "signature": "<body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLAC"
   },
@@ -331,7 +337,7 @@
    "description": "Recording waveform skips analyser work while the window is hidden",
    "enabled": true,
    "kind": "replace",
-   "target": "@module:fluxer_renderer/assets/2603af7ecedb9649.js",
+   "target": "@module:fluxer_renderer/assets/c298f8630a72f1db.js",
    "replacements": [
     {
      "new": "{{1}}=(0,{{2}}.useCallback)(()=>{let e={{3}}.current,t={{4}}.current;if(!e||!t)return;if(document.hidden){{{6}}.current=requestAnimationFrame({{1}});return}let n=performance.now();if(n-{{5}}.current<70){{{6}}.current=requestAnimationFrame({{1}});return}{{5}}.current=n,",
@@ -339,19 +345,21 @@
      "old_regex": "([\\w$]+)=\\(0,([\\w$]+)\\.useCallback\\)\\(\\(\\)=>\\{let e=([\\w$]+)\\.current,t=([\\w$]+)\\.current;if\\(!e\\|\\|!t\\)return;let n=performance\\.now\\(\\);if\\(n-([\\w$]+)\\.current<70\\)\\{([\\w$]+)\\.current=requestAnimationFrame\\(\\1\\);return\\}\\5\\.current=n,"
     }
    ],
-   "sha256": "3e2339fd509e10a4d3ef68f2d60d5fc5b09bff6581fec79b8e027fb258776b38",
-   "post_sha256": "f33b9e5e697d5b202a50db695d31e0f410c7b3ce2bc81a502b8e94362c3a782f",
+   "sha256": "697dbe3fea5f9434ac671f363779348ce661b89b5f210cdf2938cf92de059089",
+   "post_sha256": "c70d8ad1750c9735db9394495be2437890aa383cd258a71401fb36ea56c3709f",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
    },
    "sha256_alt": [
     "44e6e44d3b03a423a18b7ebcf8f4a3f5e103af402677d81a5f644abc95cdd9da",
-    "a48aaf08e1790bf789b8e5ca0a6cbdf0bd028922dc9f9ff464c187f945159781"
+    "a48aaf08e1790bf789b8e5ca0a6cbdf0bd028922dc9f9ff464c187f945159781",
+    "3e2339fd509e10a4d3ef68f2d60d5fc5b09bff6581fec79b8e027fb258776b38"
    ],
    "post_sha256_alt": [
     "60c46521ce10d89a2425058830e85bf0029e35857a37a92632f6d40776297454",
-    "cad7fbcb78fced4371fe6be38273a28657b4eb45a814d558136c7948b520f14e"
+    "cad7fbcb78fced4371fe6be38273a28657b4eb45a814d558136c7948b520f14e",
+    "f33b9e5e697d5b202a50db695d31e0f410c7b3ce2bc81a502b8e94362c3a782f"
    ],
    "signature": "e.getByteTimeDomainData(t);let a=Math.max(1,Math.floor(t.length/24)),l=Array(24)"
   },
@@ -361,25 +369,27 @@
    "description": "Hover-leave watch 100 ms -> 250 ms",
    "enabled": true,
    "kind": "replace",
-   "target": "@module:fluxer_renderer/assets/0736231df815ea83.js",
+   "target": "@module:fluxer_renderer/assets/dd41a375b84e70c2.js",
    "replacements": [
     {
      "old": "eh.current?.matches(\":hover\")||tt(\"hover\")},100)",
      "new": "eh.current?.matches(\":hover\")||tt(\"hover\")},250)"
     }
    ],
-   "sha256": "3dd527244dc1b6bff8e5f9c8edbdfbf9a9166572f1abe95a90d2ce4ab737d468",
-   "post_sha256": "7d6b6b629422c06c9ec7cadb681ebcba3ed9721dfa0123784208141674573c18",
+   "sha256": "38cfa735e71c2478a8e2a31e8f1b8e062cd84ce2a045c8ac4754d2ef7e5d26bc",
+   "post_sha256": "d1066068e88204d9b5254f2e5968a0ef763fd250ff52f292cc9e756b1ac81323",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
    },
    "signature": ";return()=>{e.clearInterval(t)}},[tt,ey,eb,q.enabled,",
    "sha256_alt": [
-    "c6016cdc8333f22ca94897730c92e7d526970efd2ce7c797c068ef8a4fa8c547"
+    "c6016cdc8333f22ca94897730c92e7d526970efd2ce7c797c068ef8a4fa8c547",
+    "3dd527244dc1b6bff8e5f9c8edbdfbf9a9166572f1abe95a90d2ce4ab737d468"
    ],
    "post_sha256_alt": [
-    "dce43f4b79c00a6f26223dc46c033128faa0f219f286de8bf36d87501f0c739d"
+    "dce43f4b79c00a6f26223dc46c033128faa0f219f286de8bf36d87501f0c739d",
+    "7d6b6b629422c06c9ec7cadb681ebcba3ed9721dfa0123784208141674573c18"
    ]
   },
   {
@@ -541,8 +551,8 @@
    "id": "voice-settings-incoming-noise-suppression-persist",
    "source": "fluxer-adapter",
    "description": "Persist incoming noise suppression in Fluxer VoiceSettings",
-   "target": "@module:fluxer_renderer/assets/5c8a370075ab73cc.js",
-   "sha256": "f151d5b5939db7df21544252a38f21882754580d75a6e2bfaeacd8cfe870dccd",
+   "target": "@module:fluxer_renderer/assets/6433ef6b4052f331.js",
+   "sha256": "37fd1560b0a3e5f27f85b28eadec92e3702ecc4b7b33c6a25cd05381c75f83d6",
    "kind": "replace",
    "replacements": [
     {
@@ -561,18 +571,20 @@
      "old_count": 1
     }
    ],
-   "post_sha256": "6ffba782eb52d35f7da3532dea72d7cdae385c8c4e1e6d2ec4541ad3d9816f57",
+   "post_sha256": "6f2d3e0c37db6cdbab475398b0711525421b20837df60d818889720d7e36af97",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
    },
    "sha256_alt": [
     "fded703c438e9bbc17e7a30070e2ba5d681d1ca555be3367ae2e2f47b4e07be7",
-    "886e61cd48f9968181c7bd6561c36b2a400e59674fb05bc8402b0ac4c3085c6b"
+    "886e61cd48f9968181c7bd6561c36b2a400e59674fb05bc8402b0ac4c3085c6b",
+    "f151d5b5939db7df21544252a38f21882754580d75a6e2bfaeacd8cfe870dccd"
    ],
    "post_sha256_alt": [
     "4a37bfafd32f395447d2f672449d961a2dd444437fd10eecffffbc34b149a03b",
-    "e61f91b7034cfda4f9b10b2604db857c5d35c27292637838131ddda862536813"
+    "e61f91b7034cfda4f9b10b2604db857c5d35c27292637838131ddda862536813",
+    "6ffba782eb52d35f7da3532dea72d7cdae385c8c4e1e6d2ec4541ad3d9816f57"
    ],
    "signature": "stereoMicrophonePrefV1=null;voiceProcessingMode=\"voice\";voiceProcessingModeByDev"
   },
@@ -581,7 +593,7 @@
    "source": "fluxer-adapter",
    "description": "Read incoming noise suppression from Fluxer VoiceSettings",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
+   "sha256": "d17f79d986b30033791b696170ccfe4202fe699d16ba2c26ca1d20715f80ebcb",
    "kind": "replace",
    "replacements": [
     {
@@ -590,7 +602,7 @@
      "old_count": 1
     }
    ],
-   "post_sha256": "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
+   "post_sha256": "5060285940f33831cfabc9e2769b81852221c6537722748746cbd7242b2e3ec3",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
@@ -612,13 +624,16 @@
     "a1a4c21e2bb4274c790482bdc290711cc40311765823e34d2bb7aa0fae6e2441",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "sha256_alt": [
     "2ca0c206cd2c4353369e64886a10f5bde8e006cd606a75e2821098c9280cb168",
     "0f1f5ed393b996655b6b2c8a00cde8607bbcbe119451d91ab16661def1b29fa8",
     "c2c1eb20fcbd863fac7ab175f83feefa63dde819a94e392eb8fab76c9d97a514",
-    "db5780eda3fe80f06a860a2d43fde034bb7d3128637921bfed8bc3a437302f02"
+    "db5780eda3fe80f06a860a2d43fde034bb7d3128637921bfed8bc3a437302f02",
+    "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee"
    ],
    "signature": "rel=\"license\"></head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" no"
   },
@@ -629,8 +644,8 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
-   "post_sha256": "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
+   "sha256": "5060285940f33831cfabc9e2769b81852221c6537722748746cbd7242b2e3ec3",
+   "post_sha256": "f93cd39723ed7678c1e33b6b4c252374367e626f869b4ddcafdc73e308b71f0e",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
@@ -646,7 +661,8 @@
     "83dbcfea10896342b79005428578cdf0beaa0cd39a34ddb9b22b134af4662197",
     "78757128456e627e6af6638f483d2672a8a438f1a363ade34f82b980dfa2c1de",
     "88738f208f7c210d801a501306fafb2b9f22ad587dc8598d85be84d9a7f429df",
-    "a1a4c21e2bb4274c790482bdc290711cc40311765823e34d2bb7aa0fae6e2441"
+    "a1a4c21e2bb4274c790482bdc290711cc40311765823e34d2bb7aa0fae6e2441",
+    "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec"
    ],
    "post_sha256_alt": [
     "76da3837d41b4c43795ec21a8bf1a54d6bc361180ce4ebc9e9218773d548da4f",
@@ -663,7 +679,9 @@
     "10a7f48938d12ba8b8580e3b51adeff5494dbad8db0c14b5d69b14817dcc4db1",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "signature": "</head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NON"
   },
@@ -674,8 +692,8 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
-   "post_sha256": "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
+   "sha256": "f93cd39723ed7678c1e33b6b4c252374367e626f869b4ddcafdc73e308b71f0e",
+   "post_sha256": "3c5fc1ed123974a26a5ddbc6f7e074a1a37eded8950f18a84a528dfe377cefca",
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
@@ -701,12 +719,15 @@
     "65fe4657cdaed16056cd3112b7652d52fc97dd87dc5a7f5d28d2210762433b6f",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "sha256_alt": [
     "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd",
     "b402f64d83cb922dae5612052d2202133cd9c3b526b27e55895edbb9f0ab0710",
-    "10a7f48938d12ba8b8580e3b51adeff5494dbad8db0c14b5d69b14817dcc4db1"
+    "10a7f48938d12ba8b8580e3b51adeff5494dbad8db0c14b5d69b14817dcc4db1",
+    "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786"
    ]
   },
   {
@@ -741,8 +762,8 @@
    "kind": "asset",
    "target": "@module:fluxer_renderer/assets/rx-chain.worklet.js",
    "file": "rx/rx-chain.worklet.js",
-   "sha256": "7c7fb39a9716ddf620794c3474931ab341fdd0aa022096caf8ab812e6d6b0e2c",
-   "bytes": 8423,
+   "sha256": "40d7c517539f74743927e3ca76446eab11e70232467a6d9df154d510b1fc5cf5",
+   "bytes": 8826,
    "upsert": true
   },
   {
@@ -854,18 +875,19 @@
      "new": "<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLACEHOLDER}}\">(()=>{try{\nif(window.__fluxerRxNS)return;\nconst KEY='fluxer:receive-noise-suppression';\nconst SETTINGS_KEY='fluxer:receive-noise-suppression:settings';\nconst WORKLET_URL='/assets/f8e01e53cd0f1f98.worklet.js';\nconst PROCESSOR='@sapphi-red/web-noise-suppressor/rnnoise';\nconst RATES=[48000];\nconst HP_OPTIONS=[0,60,80,100,120,160,200];\nconst DEFAULT_SETTINGS={strength:100,highpass:0};\nconst LATENCY_SAMPLES=512;\nconst CHAIN_WORKER_URL='/assets/rx-chain-worker.js';\nconst CHAIN_WORKLET_URL='/assets/rx-chain.worklet.js';\nconst CHAIN_DELAY_QUANTA=12;\nconst CHAIN_BLOCK_QUANTA=3;\nconst CHAIN_LATENCY_SAMPLES=4752+CHAIN_DELAY_QUANTA*128;\nlet engineName='RNNoise';\nlet chainWorkerW=null;\nconst SIMD=(()=>{try{return WebAssembly.validate(new Uint8Array([0,97,115,109,1,0,0,0,1,4,1,96,0,0,3,2,1,0,10,9,1,7,0,65,0,253,15,26,11]))}catch{return false}})();\nconst WASM_URL=SIMD?'/assets/97c36957e811a19c.wasm':'/assets/48f53c0d74890006.wasm';\nlet enabled=(()=>{try{const raw=localStorage.getItem('VoiceSettings');if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'&&'receiveNoiseSuppression'in v)return v.receiveNoiseSuppression!==false}return localStorage.getItem(KEY)!=='off'}catch{return true}})();\nconst STAGE_DEFS=[{key:'dfn',name:'DFN3 (48k)',desc:'DeepFilterNet3 neural denoiser, 48 kHz'},{key:'gtcrn',name:'GTCRN (16k)',desc:'GTCRN noise suppressor, 16 kHz'},{key:'dtln',name:'DTLN (16k)',desc:'DTLN noise suppressor, 16 kHz'}];\nfunction normStages(s){const o={dfn:true,gtcrn:true,dtln:true};if(s&&typeof s==='object'){for(const d of STAGE_DEFS){if(typeof s[d.key]==='boolean')o[d.key]=s[d.key]}}return o}\nconst chainName=()=>'DFN3\\u2192GTCRN\\u2192DTLN';\nconst settings={strength:DEFAULT_SETTINGS.strength,highpass:DEFAULT_SETTINGS.highpass,stages:normStages(null)};\ntry{const raw=localStorage.getItem(SETTINGS_KEY);if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'){if(typeof v.strength==='number'&&isFinite(v.strength))settings.strength=Math.max(0,Math.min(100,Math.round(v.strength)));if(typeof v.highpass==='number'&&isFinite(v.highpass))settings.highpass=HP_OPTIONS.indexOf(v.highpass)>=0?v.highpass:0;if(v.stages&&typeof v.stages==='object')settings.stages=normStages(v.stages)}}}catch{}\nconst isOn=()=>enabled;\nconst ctxState=new WeakMap();\nconst tracks=new Set();\nlet ui=null,uiToggle=null,uiGear=null,uiLabel=null,uiDot=null,uiStatus='waiting',panelOpen=false;\nlet panel=null,panelStatus=null,panelEnable=null,panelStrength=null,panelStrengthValue=null,panelHighpass=null,panelDfn=null,panelGtcrn=null,panelDtln=null,panelStagesNote=null;\nfunction log(...a){try{console.info('[ReceiveNS]',...a)}catch{}}\nfunction persistSettings(){try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({strength:settings.strength,highpass:settings.highpass,stages:settings.stages}))}catch{}}\nfunction persistEnabled(){try{localStorage.setItem(KEY,enabled?'on':'off')}catch{};try{const raw=localStorage.getItem('VoiceSettings');if(raw){const v=JSON.parse(raw);if(v&&typeof v==='object'){v.receiveNoiseSuppression=enabled;localStorage.setItem('VoiceSettings',JSON.stringify(v))}}}catch{}}\nfunction wetLevel(){return Math.max(0,Math.min(1,settings.strength/100))}\nfunction statusText(){if(!enabled)return'off';if(uiStatus==='active')return'filter active';if(uiStatus==='unsupported')return'unsupported audio format';if(uiStatus==='unavailable')return'filter unavailable';if(uiStatus==='error')return'filter error';return'waiting for audio'}\nfunction ctxFor(ctx){\nlet s=ctxState.get(ctx);\nif(s)return s;\ns={module:null,wasm:null};\ntry{s.module=ctx.audioWorklet.addModule(WORKLET_URL)}catch(e){s.module=Promise.reject(e)}\ns.wasm=fetch(WASM_URL,{credentials:'same-origin'}).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.arrayBuffer()});\ns.module.catch(()=>{});s.wasm.catch(()=>{});\nctxState.set(ctx,s);\nreturn s;\n}\nlet chainBroken=false;\nconst CHAIN_URLS={worker:CHAIN_WORKER_URL,worklet:CHAIN_WORKLET_URL,ort:'/assets/rx-ort.js',core:'/assets/rx-chain-core.js',mjs:'/assets/rx-ort-wasm.mjs',wasm:'/assets/rx-ort-wasm.wasm.z',dfn:'/assets/rx-dfn.onnx.z',dfnStates:'/assets/rx-dfn-states.bin.z',gtcrn:'/assets/rx-gtcrn.onnx.z',dtln1:'/assets/rx-dtln-1.onnx.z',dtln2:'/assets/rx-dtln-2.onnx.z'};\nfunction chainSupported(){return !chainBroken&&typeof Worker!=='undefined'&&typeof MessageChannel!=='undefined'&&typeof DecompressionStream!=='undefined'&&typeof WebAssembly!=='undefined'&&typeof AudioWorkletNode!=='undefined'}\nconst chainOps=(()=>{\nlet workerP=null;\nconst worklets=new WeakMap();\nlet seq=0;\nfunction worker(){\nif(workerP)return workerP;\nworkerP=new Promise((resolve,reject)=>{\nlet w;\ntry{w=new Worker(CHAIN_URLS.worker)}catch(e){reject(e);return}\nchainWorkerW=w;\nlet settled=false;\nconst timer=setTimeout(()=>fail(Error('inference worker init timed out')),25000);\nfunction fail(e){if(settled)return;settled=true;clearTimeout(timer);try{w.terminate()}catch{};reject(e instanceof Error?e:Error(String(e&&e.message||e)))}\nw.onerror=e=>{if(settled)return;log('chain worker error',e&&e.message||e);fail(Error('inference worker failed to load'))};\nw.onmessage=ev=>{const d=ev&&ev.data||{};if(settled)return;if(d.t==='ready'){settled=true;clearTimeout(timer);resolve(w)}else if(d.t==='error')fail(Error('inference worker: '+d.message))};\nw.postMessage({t:'init',urls:{ort:CHAIN_URLS.ort,core:CHAIN_URLS.core,mjs:CHAIN_URLS.mjs,wasm:CHAIN_URLS.wasm,dfn:CHAIN_URLS.dfn,dfnStates:CHAIN_URLS.dfnStates,gtcrn:CHAIN_URLS.gtcrn,dtln1:CHAIN_URLS.dtln1,dtln2:CHAIN_URLS.dtln2}});\n});\nworkerP.catch(()=>{});\nreturn workerP;\n}\nfunction worklet(ctx){\nlet p=worklets.get(ctx);\nif(!p){p=ctx.audioWorklet.addModule(CHAIN_URLS.worklet);worklets.set(ctx,p);p.catch(()=>{try{worklets.delete(ctx)}catch{}})}\nreturn p;\n}\nfunction create(ctx){\nreturn Promise.all([worker(),worklet(ctx)]).then(v=>{\nconst w=v[0],id='rx'+(++seq);\nconst mc=new MessageChannel();\nw.postMessage({t:'attach',id,port:mc.port1},[mc.port1]);\nw.postMessage({t:'stages',stages:settings.stages});\nconst node=new AudioWorkletNode(ctx,'fluxer-rx-chain',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',channelInterpretation:'speakers',processorOptions:{delayQuanta:CHAIN_DELAY_QUANTA,blockQuanta:CHAIN_BLOCK_QUANTA,id}});\nnode.port.postMessage({t:'wire',port:mc.port2},[mc.port2]);\nnode.__rxChain=true;\nreturn node;\n});\n}\nfunction destroy(node){try{node&&node.port&&node.port.postMessage({t:'destroy'})}catch{}}\nreturn{create,destroy};\n})();\nfunction mk(tag,css,text){const n=document.createElement(tag);if(css)n.style.cssText=css;if(text!=null)n.textContent=text;return n}\nfunction refreshPanel(){\nif(!panel)return;\nif(panelStatus)panelStatus.textContent=statusText()+' \\u00b7 '+tracks.size+' participant track'+(tracks.size===1?'':'s');\nif(panelEnable)panelEnable.checked=enabled;\nif(panelStrength&&document.activeElement!==panelStrength)panelStrength.value=String(settings.strength);\nif(panelStrengthValue)panelStrengthValue.textContent=settings.strength+'%';\nif(panelHighpass)panelHighpass.value=String(settings.highpass);\nif(panelDfn)panelDfn.checked=settings.stages.dfn;\nif(panelGtcrn)panelGtcrn.checked=settings.stages.gtcrn;\nif(panelDtln)panelDtln.checked=settings.stages.dtln;\nif(panelStagesNote)panelStagesNote.textContent=chainBroken? 'Neural stages - chain unavailable, RNNoise fallback' : 'Neural stages';\n}\nfunction refreshUI(){\ntry{\nprune();\nensureUI();\nif(ui){\nconst on=isOn();\nui.style.display='flex';\nuiDot.style.background=on?'#3ba55c':'#6b6b74';\nuiDot.style.boxShadow=on?'0 0 6px rgba(59,165,92,.8)':'none';\nconst detail=tracks.size===0?'ready \\u2014 join a call':(statusText()+(uiStatus==='active'?' \\u00b7 '+engineName:''));\nuiLabel.textContent='Noise cancel (others): '+(on?'ON':'OFF')+' \\u00b7 '+detail;\nuiToggle.setAttribute('aria-pressed',String(on));\nuiToggle.title=\"Receive-side noise suppression for remote participants (DeepFilterNet3 \\u2192 GTCRN \\u2192 DTLN neural chain, RNNoise fallback). Click to toggle. Alt+Shift+N also toggles.\";\nuiGear.title='Noise suppression settings';\n}\nrefreshPanel();\n}catch{}\n}\nfunction ensurePanel(){\nif(panel||!document.body)return;\npanel=document.createElement('div');\npanel.id='fluxer-receive-ns-settings';\npanel.style.cssText='position:fixed;right:16px;bottom:104px;z-index:2147481001;width:272px;padding:14px 14px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.16);background:rgba(24,23,30,.98);color:#e8e6f0;font:500 12px/1.45 system-ui,Segoe UI,sans-serif;box-shadow:0 10px 36px rgba(0,0,0,.65);backdrop-filter:blur(12px);display:none;user-select:none;pointer-events:auto;text-align:left;letter-spacing:normal;';\nconst head=mk('div','display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px');\nconst title=mk('div','font:600 13px/1.3 system-ui,Segoe UI,sans-serif;color:#fff','Receive noise suppression');\nconst close=mk('button','display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:#a9a6b8;font:16px/1 system-ui,sans-serif;cursor:pointer','\\u00d7');\nclose.type='button';close.setAttribute('aria-label','Close noise suppression settings');\nclose.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePanel(false)});\nhead.appendChild(title);head.appendChild(close);\npanelStatus=mk('div','margin-bottom:10px;color:#a9a6b8;font-size:11px;line-height:1.4','');\nconst enableRow=mk('label','display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer');\nenableRow.appendChild(mk('span','color:#e8e6f0','Filter other participants'));\npanelEnable=document.createElement('input');panelEnable.type='checkbox';panelEnable.id='fluxer-receive-ns-enable';\npanelEnable.style.cssText='width:16px;height:16px;margin:0;accent-color:#5865f2;cursor:pointer';\npanelEnable.addEventListener('change',()=>setEnabled(panelEnable.checked));\nenableRow.appendChild(panelEnable);\nconst strengthWrap=mk('div','padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.08)');\nconst strengthHead=mk('div','display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px');\nstrengthHead.appendChild(mk('span','color:#e8e6f0','Suppression strength'));\npanelStrengthValue=mk('span','color:#a9a6b8;font-variant-numeric:tabular-nums','100%');\nstrengthHead.appendChild(panelStrengthValue);\npanelStrength=document.createElement('input');panelStrength.type='range';panelStrength.min='0';panelStrength.max='100';panelStrength.step='5';panelStrength.id='fluxer-receive-ns-strength';\npanelStrength.style.cssText='width:100%;margin:0;accent-color:#5865f2;cursor:pointer';\npanelStrength.addEventListener('input',()=>{applySettings({strength:Number(panelStrength.value)})});\nstrengthWrap.appendChild(strengthHead);strengthWrap.appendChild(panelStrength);\nconst hpWrap=mk('label','display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08);cursor:pointer');\nhpWrap.appendChild(mk('span','color:#e8e6f0','High-pass filter'));\npanelHighpass=document.createElement('select');panelHighpass.id='fluxer-receive-ns-highpass';\npanelHighpass.style.cssText='padding:4px 6px;border-radius:7px;border:1px solid rgba(255,255,255,.18);background:#1e1d26;color:#e8e6f0;font:500 12px/1.2 system-ui,Segoe UI,sans-serif;cursor:pointer';\nfor(const hz of HP_OPTIONS){const o=document.createElement('option');o.value=String(hz);o.textContent=hz===0?'Off':hz+' Hz';panelHighpass.appendChild(o)}\npanelHighpass.addEventListener('change',()=>{applySettings({highpass:Number(panelHighpass.value)})});\nhpWrap.appendChild(panelHighpass);\nconst foot=mk('div','display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-top:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08);color:#8f8ca0;font-size:11px;line-height:1.35');\nfoot.appendChild(mk('span','',\"Applies to other participants' audio only. Alt+Shift+N toggles.\"));\nconst reset=mk('button','flex:0 0 auto;padding:3px 7px;border-radius:7px;border:1px solid rgba(255,255,255,.16);background:transparent;color:#c9c7d4;font:600 11px/1.2 system-ui,Segoe UI,sans-serif;cursor:pointer','Reset');\nreset.type='button';reset.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();applySettings({strength:DEFAULT_SETTINGS.strength,highpass:DEFAULT_SETTINGS.highpass})});\nfoot.appendChild(reset);\nconst stagesWrap=mk('div','margin:6px 0 2px');\npanelStagesNote=mk('div','color:#a9a6b8;font-size:11px;margin-bottom:4px','Neural stages');\nstagesWrap.appendChild(panelStagesNote);\nconst stageRow=(key,label)=>{const row=mk('label','display:flex;align-items:center;gap:6px;margin:3px 0;cursor:pointer');\nconst cb=document.createElement('input');cb.type='checkbox';cb.style.cssText='accent-color:#5865f2';cb.addEventListener('change',()=>{if(!cb.checked){const ok=setStages(Object.assign({},settings.stages,{[key]:false}));if(!ok){cb.checked=true;if(panelStatus)panelStatus.textContent='Chain unavailable - cannot disable '+label;return}settings.stages[key]=false;persistSettings();refreshPanel();refreshUI()}});\nrow.appendChild(cb);row.appendChild(document.createTextNode(' '+label));return {row,cb}};\nconst r1=stageRow('dfn','DFN3 (48k)'),r2=stageRow('gtcrn','GTCRN (16k)'),r3=stageRow('dtln','DTLN (16k)');\nstagesWrap.appendChild(r1.row);stagesWrap.appendChild(r2.row);stagesWrap.appendChild(r3.row);\npanelDfn=r1.cb;panelGtcrn=r2.cb;panelDtln=r3.cb;\npanel.appendChild(head);panel.appendChild(panelStatus);panel.appendChild(enableRow);panel.appendChild(strengthWrap);panel.appendChild(hpWrap);panel.appendChild(stagesWrap);panel.appendChild(foot);\ndocument.body.appendChild(panel);\nrefreshPanel();\n}\nfunction togglePanel(force){\nensurePanel();\nif(!panel)return;\npanelOpen=typeof force==='boolean'?force:!panelOpen;\npanel.style.display=panelOpen?'block':'none';\nif(uiGear)uiGear.setAttribute('aria-expanded',String(panelOpen));\nif(panelOpen)refreshPanel();\n}\nfunction ensureUI(){\nif(ui||!document.body)return;\nui=document.createElement('div');\nui.id='fluxer-receive-ns-root';\nui.style.cssText='position:fixed;right:16px;bottom:58px;z-index:2147481000;display:flex;align-items:center;gap:4px;font:600 12px/1.2 system-ui,Segoe UI,sans-serif;letter-spacing:.01em;user-select:none;pointer-events:auto;';\nuiToggle=document.createElement('button');\nuiToggle.type='button';uiToggle.id='fluxer-receive-ns-toggle';uiToggle.setAttribute('role','switch');uiToggle.setAttribute('aria-label','Noise cancel for other participants');\nuiToggle.style.cssText='display:inline-flex;align-items:center;gap:8px;padding:9px 13px;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(24,23,30,.96);color:#fff;font:inherit;letter-spacing:inherit;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.55);backdrop-filter:blur(10px);touch-action:manipulation;transition:background .15s,border-color .15s;';\nuiDot=document.createElement('span');\nuiDot.style.cssText='width:10px;height:10px;border-radius:50%;background:#3ba55c;box-shadow:0 0 6px rgba(59,165,92,.8);flex:0 0 auto;transition:background .15s,box-shadow .15s;';\nuiLabel=document.createElement('span');\nuiToggle.appendChild(uiDot);uiToggle.appendChild(uiLabel);\nuiToggle.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle()});\nuiGear=document.createElement('button');\nuiGear.type='button';uiGear.id='fluxer-receive-ns-settings-button';uiGear.setAttribute('aria-label','Noise suppression settings');uiGear.setAttribute('aria-expanded','false');uiGear.title='Noise suppression settings';\nuiGear.textContent=String.fromCharCode(0x2699);\nuiGear.style.cssText='display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;padding:0;border-radius:12px;border:1px solid rgba(255,255,255,.2);background:rgba(24,23,30,.96);color:#c9c7d4;font:14px/1 system-ui,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 4px 20px rgba(0,0,0,.55);backdrop-filter:blur(10px);touch-action:manipulation;';\nuiGear.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();togglePanel()});\nui.appendChild(uiToggle);ui.appendChild(uiGear);\ndocument.body.appendChild(ui);\nrefreshUI();\n}\nfunction buildSession(node,ctx){\nconst input=ctx.createGain();\nconst hp=ctx.createBiquadFilter();\nhp.Q.value=.7071;\nconst wet=ctx.createGain();\nconst chain=!!node.__rxChain;\nconst dryDelay=ctx.createDelay(chain?.25:.1);\ndryDelay.delayTime.value=(chain?CHAIN_LATENCY_SAMPLES:LATENCY_SAMPLES)/ctx.sampleRate;\nconst dry=ctx.createGain();\nconst out=ctx.createGain();\ninput.gain.value=1;out.gain.value=1;\nconst w=wetLevel();wet.gain.value=w;dry.gain.value=1-w;\nconst hz=settings.highpass;hp.type=hz>0?'highpass':'allpass';hp.frequency.value=hz>0?hz:1;\ninput.connect(hp);hp.connect(node);node.connect(wet);wet.connect(out);input.connect(dryDelay);dryDelay.connect(dry);dry.connect(out);\nreturn{ctx,input,hp,node,wet,dryDelay,dry,out};\n}\nfunction applySessionSettings(s){\ntry{const w=wetLevel(),d=1-w,now=s.ctx.currentTime;\ntry{s.wet.gain.setTargetAtTime(w,now,.015)}catch{s.wet.gain.value=w}\ntry{s.dry.gain.setTargetAtTime(d,now,.015)}catch{s.dry.gain.value=d}\n}catch{}\ntry{const hz=settings.highpass;\nif(hz>0){s.hp.type='highpass';s.hp.frequency.setTargetAtTime(hz,s.ctx.currentTime,.02)}\nelse{s.hp.type='allpass';s.hp.frequency.value=1}\n}catch{}\n}\nfunction setStages(s){if(!chainWorkerW)return false;chainWorkerW.postMessage({t:'stages',stages:normStages(s)});return true}\nfunction postStages(){setStages(settings.stages)}\nfunction applySettings(patch){\nif(patch&&typeof patch==='object'){\nif(typeof patch.strength==='number'&&isFinite(patch.strength))settings.strength=Math.max(0,Math.min(100,Math.round(patch.strength)));\nif(typeof patch.highpass==='number'&&isFinite(patch.highpass))settings.highpass=HP_OPTIONS.indexOf(patch.highpass)>=0?patch.highpass:0;\nif(patch&&patch.stages)settings.stages=normStages(patch.stages);\n}\npersistSettings();\nfor(const t of tracks){const s=t&&t.__fluxerRxSession;if(s&&s.ctx&&s.ctx.state!=='closed')applySessionSettings(s)}\nrefreshUI();\n}\nfunction dropSession(t){\nif(!t)return;\nconst s=t.__fluxerRxSession;\nt.__fluxerRxSession=null;\nif(s){\ntry{s.node.port.postMessage(s.node.__rxChain?{t:'destroy'}:'destroy')}catch{}\nfor(const n of [s.input,s.hp,s.node,s.wet,s.dryDelay,s.dry,s.out]){try{n&&n.disconnect()}catch{}}\n}\nif(t.__fluxerRxPass){const p=t.__fluxerRxPass;t.__fluxerRxPass=null;try{p.disconnect()}catch{}}\n}\nfunction prune(){\nfor(const t of tracks){\nconst es=t&&t.attachedElements,ctx=t&&t.audioContext;\nif(!t||!es||es.length===0||!ctx||ctx.state==='closed'){\nif(t)t.__fluxerRxDead=true;\ndropSession(t);\ntry{if(t&&typeof t.setWebAudioPlugins==='function')t.setWebAudioPlugins([])}catch{}\ntracks.delete(t);\n}\n}\n}\nfunction fail(t,node){\nconst s=t&&t.__fluxerRxSession;\nif(!s||s.node!==node)return;\nuiStatus='error';\nt.__fluxerRxFailed=true;\nt.__fluxerRxToken=null;\ndropSession(t);\ntry{t.setWebAudioPlugins([])}catch{}\nrefreshUI();\n}\nfunction arm(t,ctx){\nconst token={};\nt.__fluxerRxToken=token;\nif(chainSupported()){\nchainOps.create(ctx).then(node=>{\nif(t.__fluxerRxToken!==token||!isOn()||t.__fluxerRxDead||t.__fluxerRxFailed||t.audioContext!==ctx||!t.attachedElements||t.attachedElements.length===0){chainOps.destroy(node);return}\nattach(t,ctx,node,true);\n}).catch(e=>{\nchainBroken=true;\nlog('neural chain unavailable, falling back to RNNoise:',e&&e.message||e);\nif(t.__fluxerRxToken===token&&isOn()&&!t.__fluxerRxDead&&!t.__fluxerRxFailed&&t.audioContext===ctx)arm(t,ctx);\n});\nreturn;\n}\nconst s=ctxFor(ctx);\nPromise.all([s.module,s.wasm]).then(v=>{\nif(t.__fluxerRxToken!==token||!isOn()||t.__fluxerRxDead||t.__fluxerRxFailed)return;\nif(!t.attachedElements||t.attachedElements.length===0||t.audioContext!==ctx)return;\nconst node=new AudioWorkletNode(ctx,PROCESSOR,{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:1,channelCountMode:'explicit',channelInterpretation:'speakers',processorOptions:{maxChannels:1,wasmBinary:v[1]}});\nattach(t,ctx,node,false);\n}).catch(e=>{uiStatus='unavailable';log('unavailable',e&&e.message||e);refreshUI()});\n}\nfunction attach(t,ctx,node,isChain){\nnode.port.onmessage=ev=>{const d=ev&&ev.data;if(d&&d.t==='stats'){node.__rxStats=d;return}if(d&&(d.type==='error'||d.t==='error')){log('worklet error',d.message);fail(t,node)}};\nnode.onprocessorerror=()=>fail(t,node);\nif(isChain)node.__rxChain=true;\nconst session=buildSession(node,ctx);\nt.__fluxerRxSession=session;\nconst pass=t.__fluxerRxPass;t.__fluxerRxPass=null;\ntry{pass&&pass.disconnect()}catch{}\ntry{t.setWebAudioPlugins([session.input]);uiStatus='active';engineName=isChain?chainName():'RNNoise'}\ncatch(e){log('setWebAudioPlugins failed',e);fail(t,node)}\nrefreshUI();\n}\nfunction chain(t,ctx,i){\ntry{\nif(!t||!ctx||!ctx.audioWorklet||!document.body)return i;\nt.__fluxerRxDead=false;\ntracks.add(t);\nif(!isOn()){if(t.__fluxerRxSession)dropSession(t);refreshUI();return i}\nconst s=t.__fluxerRxSession;\nif(s&&s.ctx===ctx){if(i===s.input)return s.out;try{i.connect(s.input)}catch{}return s.out}\nif(s)dropSession(t);\nif(t.__fluxerRxFailed)return i;\nif(RATES.indexOf(ctx.sampleRate)<0){uiStatus='unsupported';log('unsupported',ctx.sampleRate,SIMD);refreshUI();return i}\nif(t.__fluxerRxPass){i.connect(t.__fluxerRxPass);refreshUI();return t.__fluxerRxPass}\nconst pass=ctx.createGain();pass.gain.value=1;\nt.__fluxerRxPass=pass;\ni.connect(pass);\narm(t,ctx);\nrefreshUI();\nreturn pass;\n}catch(e){try{console.warn('[ReceiveNS] hook failed',e)}catch{}return i}\n}\nfunction setEnabled(v){\nenabled=!!v;\npersistEnabled();\nif(!enabled){\nfor(const t of tracks){\nt.__fluxerRxToken=null;\ndropSession(t);\ntry{t.setWebAudioPlugins([])}catch{}\n}\n}else{\nuiStatus='waiting';\nfor(const t of tracks){\nt.__fluxerRxFailed=false;\nif(t.__fluxerRxSession||t.__fluxerRxPass)continue;\nconst ctx=t.audioContext;\nif(!ctx||ctx.state==='closed')continue;\nt.__fluxerRxToken=null;\narm(t,ctx);\n}\n}\nrefreshUI();\n}\nfunction toggle(){setEnabled(!isOn())}\nwindow.addEventListener('keydown',e=>{\nif(e.altKey&&e.shiftKey&&!e.ctrlKey&&!e.metaKey&&(e.key==='N'||e.key==='n'||e.code==='KeyN')){e.preventDefault();e.stopPropagation();toggle()}\nif(e.key==='Escape'&&panelOpen)togglePanel(false);\n},true);\nwindow.__fluxerRxNS={chain,toggle,setEnabled,isEnabled:isOn,settings:{get:()=>({strength:settings.strength,highpass:settings.highpass,stages:Object.assign({},settings.stages)}),set:p=>applySettings(p)},stages:()=>Object.assign({},settings.stages),setStages:s=>{settings.stages=normStages(s);persistSettings();postStages();refreshPanel();return true},engine:()=>({name:engineName,chainBroken}),chainStats:()=>{const r=[];for(const t of tracks){const x=t&&t.__fluxerRxSession;if(x&&x.node&&x.node.__rxStats)r.push(x.node.__rxStats)}return r},version:6};\nif(document.readyState==='loading')document.addEventListener('DOMContentLoaded',refreshUI,{once:true});else refreshUI();\nsetInterval(refreshUI,1500);\n}catch(e){try{console.warn('[ReceiveNS] init failed',e)}catch{}}})()</script>"
     }
    ],
-   "sha256": "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
+   "sha256": "3c5fc1ed123974a26a5ddbc6f7e074a1a37eded8950f18a84a528dfe377cefca",
    "sha256_alt": [
     "3735671b48f6da0aea1e492fe0d462dbdec252ab7cffa4534213740adae76bfe",
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
-    "65fe4657cdaed16056cd3112b7652d52fc97dd87dc5a7f5d28d2210762433b6f"
+    "65fe4657cdaed16056cd3112b7652d52fc97dd87dc5a7f5d28d2210762433b6f",
+    "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10"
    ],
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"
    },
    "signature": "window.__fluxerRxNS={chain,toggle,setEnabled,isEnabled:isOn",
-   "post_sha256": "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
+   "post_sha256": "f4f5dfeda468ea4e5ef7059fd607293f51a03732c570c2973e24b9dd5ac6012c",
    "post_sha256_alt": [
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
@@ -878,7 +900,9 @@
     "c8cfb6bf75473e5c6704c9c58d0469bafa77fe7a2e77c5352bcf058331a8b4cf",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ]
   },
   {
@@ -894,12 +918,13 @@
      "new": "dfnStates:'/assets/rx-dfn-states.onnx.z'"
     }
    ],
-   "sha256": "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
-   "post_sha256": "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
+   "sha256": "f4f5dfeda468ea4e5ef7059fd607293f51a03732c570c2973e24b9dd5ac6012c",
+   "post_sha256": "342cbf79d9d67dc51d71fb96e4c9bfa4a286656f74c5b5056f02b715bc6a3789",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
-    "c8cfb6bf75473e5c6704c9c58d0469bafa77fe7a2e77c5352bcf058331a8b4cf"
+    "c8cfb6bf75473e5c6704c9c58d0469bafa77fe7a2e77c5352bcf058331a8b4cf",
+    "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -916,7 +941,9 @@
     "90542df14e24acf0fb039cb5ae0e290808292c94fafb184f7e3c45754deb1d60",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ]
   },
   {
@@ -926,13 +953,14 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
+   "sha256": "342cbf79d9d67dc51d71fb96e4c9bfa4a286656f74c5b5056f02b715bc6a3789",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c",
-    "90542df14e24acf0fb039cb5ae0e290808292c94fafb184f7e3c45754deb1d60"
+    "90542df14e24acf0fb039cb5ae0e290808292c94fafb184f7e3c45754deb1d60",
+    "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc"
    ],
-   "post_sha256": "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
+   "post_sha256": "786ffdf1ea16e0fe04bc7524669648ae001d84d7ccec6426f916773fc810590c",
    "post_sha256_alt": [
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
     "fb3567584cbafef6e9f4ee2001a88e4f780583aa65f6ab232e151f1380ed0ea0",
@@ -942,7 +970,9 @@
     "3f1e09a603ca9be0dc25f524636a9f524ec0ec9eaf22dcd249ad7daa6083fe7a",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -963,13 +993,14 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
+   "sha256": "786ffdf1ea16e0fe04bc7524669648ae001d84d7ccec6426f916773fc810590c",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "973939f5a83c83aa05901d2a7958f687ffbc116c0658894d9e9f1078faf9d38f",
-    "3f1e09a603ca9be0dc25f524636a9f524ec0ec9eaf22dcd249ad7daa6083fe7a"
+    "3f1e09a603ca9be0dc25f524636a9f524ec0ec9eaf22dcd249ad7daa6083fe7a",
+    "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d"
    ],
-   "post_sha256": "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
+   "post_sha256": "7fac3abcecba826153b9aafcd1bb832427118a6e2d20800c191e40a92a9469e8",
    "post_sha256_alt": [
     "fb3567584cbafef6e9f4ee2001a88e4f780583aa65f6ab232e151f1380ed0ea0",
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
@@ -978,7 +1009,9 @@
     "43fb0a4754b3e239096cb71fa18ddacd01c21a2f3091072db342df997cc58c44",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1000,20 +1033,23 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
+   "sha256": "7fac3abcecba826153b9aafcd1bb832427118a6e2d20800c191e40a92a9469e8",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
-    "43fb0a4754b3e239096cb71fa18ddacd01c21a2f3091072db342df997cc58c44"
+    "43fb0a4754b3e239096cb71fa18ddacd01c21a2f3091072db342df997cc58c44",
+    "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742"
    ],
-   "post_sha256": "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
+   "post_sha256": "344ea861a5d2dac27ae34a5f8c7df08724e0d78ad36e101a0d75872f366d5c2e",
    "post_sha256_alt": [
     "fb3567584cbafef6e9f4ee2001a88e4f780583aa65f6ab232e151f1380ed0ea0",
     "da3f580b7f7a9d5602def828f7a8c8bec77de571927565bbb1ab157ae8f8e5b9",
     "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1035,17 +1071,20 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
+   "sha256": "344ea861a5d2dac27ae34a5f8c7df08724e0d78ad36e101a0d75872f366d5c2e",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
-    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20"
+    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
+    "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e"
    ],
-   "post_sha256": "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
+   "post_sha256": "0af044b122d0feba073148cffe3fb8e8a444ef13e71f232d5915321bb0864bbe",
    "post_sha256_alt": [
     "da3f580b7f7a9d5602def828f7a8c8bec77de571927565bbb1ab157ae8f8e5b9",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1067,15 +1106,18 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
+   "sha256": "0af044b122d0feba073148cffe3fb8e8a444ef13e71f232d5915321bb0864bbe",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
-    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20"
+    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
+    "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3"
    ],
-   "post_sha256": "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
+   "post_sha256": "2d117293cb7fb662f74cd938f6a971a9f2f5f92102306d5e1b36728b766ae366",
    "post_sha256_alt": [
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1097,14 +1139,17 @@
    "enabled": true,
    "kind": "replace",
    "target": "@module:fluxer_renderer/index.html",
-   "sha256": "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
+   "sha256": "2d117293cb7fb662f74cd938f6a971a9f2f5f92102306d5e1b36728b766ae366",
    "sha256_alt": [
     "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
-    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20"
+    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
+    "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae"
    ],
-   "post_sha256": "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
-   "post_sha256_alt": [],
+   "post_sha256": "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+   "post_sha256_alt": [
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+   ],
    "compatible": {
     "min": "2026.1213.22759",
     "max": "2026.1214.0"

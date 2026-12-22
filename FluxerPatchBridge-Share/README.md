@@ -81,8 +81,11 @@ models that process every stream in sequence:
 - **Suppression strength is 0-200 %.** 0-100 % is the wet/dry mix as before
   (100 % = full clean output). Above 100 % the wet path stays fully engaged and
   the worklet applies an extra downward expander (up to -24 dB of additional
-  attenuation when the signal falls below the tracked noise floor + 12 dB,
-  0.5 ms open / 25 ms close, so speech onsets pass untouched). The worklet also
+  attenuation when the signal falls below the tracked noise floor + 12 dB).
+  The noise floor is seeded on the first boosted sample and rises with a ~2 s
+  time constant (instant min-statistics drop, so speech onsets pass untouched);
+  the previous ~14 s rise kept the threshold below the envelope for the whole
+  session, so >100 % never audibly attenuated. The worklet also
   zeroes any non-finite sample from a bad block so a track can never be muted by
   one bad frame. Settings rev 4 resets saved stage selections to DFN3 (no AEC).
 - Each participant track gets its own inference worker (a pool of up to 8, one

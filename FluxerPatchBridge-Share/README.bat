@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.15"
+set "VERSION=0.5.16"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -185,6 +185,13 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.16 highlight - the >100% suppression expander actually attenuates:
+echo the noise floor tracker rose so slowly (~14 s) that its threshold sat
+echo below the signal envelope for the whole session, so strength above
+echo 100% did nothing audible. The floor is seeded on the first boosted
+echo sample and rises in ~2 s (min-statistics drop instantly), so gaps
+echo between speech are pulled down by up to 24 dB within seconds.
 echo.
 echo 0.5.15 highlight - removes the Echo cancel (AEC) stage added in 0.5.14:
 echo on real streams it could run unstable and add echo/comb artefacts or
