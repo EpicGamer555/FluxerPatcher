@@ -102,7 +102,8 @@
     "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "sha256_alt": [
     "461dda156d2f89f8c59abbe5df7cc5f8ae0a735fc715b4cfdfdbc3b199d74dea",
@@ -136,7 +137,8 @@
     "1021305470753885f1eb5d125a4d51d766916e371cd1a6f351de0d655516558c",
     "55d16614632c71227fc0d70fde53c0d25922fd620ebf3ad881ca5ccfae4824ca",
     "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "d17f79d986b30033791b696170ccfe4202fe699d16ba2c26ca1d20715f80ebcb",
    "compatible": {
@@ -165,7 +167,8 @@
     "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "signature": "<body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLAC"
   },
@@ -638,7 +641,8 @@
     "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "sha256_alt": [
     "2ca0c206cd2c4353369e64886a10f5bde8e006cd606a75e2821098c9280cb168",
@@ -646,7 +650,8 @@
     "c2c1eb20fcbd863fac7ab175f83feefa63dde819a94e392eb8fab76c9d97a514",
     "db5780eda3fe80f06a860a2d43fde034bb7d3128637921bfed8bc3a437302f02",
     "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "signature": "rel=\"license\"></head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" no"
   },
@@ -676,7 +681,8 @@
     "88738f208f7c210d801a501306fafb2b9f22ad587dc8598d85be84d9a7f429df",
     "a1a4c21e2bb4274c790482bdc290711cc40311765823e34d2bb7aa0fae6e2441",
     "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256_alt": [
     "76da3837d41b4c43795ec21a8bf1a54d6bc361180ce4ebc9e9218773d548da4f",
@@ -697,7 +703,8 @@
     "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "signature": "</head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NON"
   },
@@ -739,14 +746,16 @@
     "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "sha256_alt": [
     "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd",
     "b402f64d83cb922dae5612052d2202133cd9c3b526b27e55895edbb9f0ab0710",
     "10a7f48938d12ba8b8580e3b51adeff5494dbad8db0c14b5d69b14817dcc4db1",
     "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ]
   },
   {
@@ -900,7 +909,8 @@
     "57293b705c4b8e97fa0c14a7f7a8508c4cc1b33611afd3a3cdd11d5ed62d3153",
     "65fe4657cdaed16056cd3112b7652d52fc97dd87dc5a7f5d28d2210762433b6f",
     "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -924,7 +934,8 @@
     "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ]
   },
   {
@@ -947,7 +958,8 @@
     "2c89bf43ab0b7b6cd98cf585d7ecb04e06a0626b94f5d44d336e14276d31f087",
     "c8cfb6bf75473e5c6704c9c58d0469bafa77fe7a2e77c5352bcf058331a8b4cf",
     "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -968,7 +980,8 @@
     "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ]
   },
   {
@@ -984,7 +997,8 @@
     "f3533b80537df262ab5d243845197e20f00688357be93a14ea2ae988aba47e4c",
     "90542df14e24acf0fb039cb5ae0e290808292c94fafb184f7e3c45754deb1d60",
     "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "786ffdf1ea16e0fe04bc7524669648ae001d84d7ccec6426f916773fc810590c",
    "post_sha256_alt": [
@@ -1000,7 +1014,8 @@
     "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1027,7 +1042,8 @@
     "973939f5a83c83aa05901d2a7958f687ffbc116c0658894d9e9f1078faf9d38f",
     "3f1e09a603ca9be0dc25f524636a9f524ec0ec9eaf22dcd249ad7daa6083fe7a",
     "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "7fac3abcecba826153b9aafcd1bb832427118a6e2d20800c191e40a92a9469e8",
    "post_sha256_alt": [
@@ -1042,7 +1058,8 @@
     "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1070,7 +1087,8 @@
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
     "43fb0a4754b3e239096cb71fa18ddacd01c21a2f3091072db342df997cc58c44",
     "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "344ea861a5d2dac27ae34a5f8c7df08724e0d78ad36e101a0d75872f366d5c2e",
    "post_sha256_alt": [
@@ -1083,7 +1101,8 @@
     "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1111,7 +1130,8 @@
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
     "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
     "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "0af044b122d0feba073148cffe3fb8e8a444ef13e71f232d5915321bb0864bbe",
    "post_sha256_alt": [
@@ -1121,7 +1141,8 @@
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1149,7 +1170,8 @@
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
     "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "2d117293cb7fb662f74cd938f6a971a9f2f5f92102306d5e1b36728b766ae366",
    "post_sha256_alt": [
@@ -1157,7 +1179,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1185,13 +1208,15 @@
     "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
     "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
    "post_sha256_alt": [
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1220,12 +1245,14 @@
     "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "2d117293cb7fb662f74cd938f6a971a9f2f5f92102306d5e1b36728b766ae366",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "post_sha256": "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
    "post_sha256_alt": [
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1259,8 +1286,36 @@
     "max": "2026.1214.0"
    },
    "sha256_alt": [
-    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
+   ],
+   "post_sha256_alt": [
+    "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937"
    ]
+  },
+  {
+   "id": "index-gc-idle-budget",
+   "source": "fluxer-adapter",
+   "description": "0.5.21: idle interval GC, duplicate suppression, bounded measure history and GC timing",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/index.html",
+   "sha256": "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c",
+   "post_sha256": "fafed64f33c6695225b9a7dfb8fd038f1098b398d16dbcff383cb88497d50937",
+   "replacements": [
+    {
+     "old": "<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLACEHOLDER}}\">(()=>{try{\nif(window.__fluxerGC&&window.__fluxerGC.version>=2)return;\nconst DEF_MIN=5,LS_INT='fluxer:gc-interval-min',LS_LOG='fluxer:gc-log',LS_HP='fluxer:gc-high-pct',MAXLOG=200,WATCH_MS=30000,COOLDOWN_MS=60000;\nconst st={version:2,intervalMs:DEF_MIN*60000,last:0,lastBefore:null,lastAfter:null,count:0,lastOk:false,lastError:null,exposed:false,baselineMB:null,highPct:150,log:[]};\nfunction savedPct(){try{const v=Math.round(Number(window.localStorage.getItem(LS_HP)));if(v>=110&&v<=400)return v}catch(e){}return 150}\nst.highPct=savedPct();\nfunction mem(){try{const m=performance.memory;if(!m)return null;return{usedMB:Math.round(m.usedJSHeapSize/1048576),totalMB:Math.round(m.totalJSHeapSize/1048576),limitMB:Math.round(m.jsHeapSizeLimit/1048576)}}catch(e){return null}}\nfunction report(){\n let dom=null,res=null;\n try{dom=document.getElementsByTagName('*').length}catch(e){}\n try{res=performance.getEntriesByType?performance.getEntriesByType('resource').length:null}catch(e){}\n return {mem:mem(),dom:dom,res:res,count:st.count,uptimeMin:Math.round(performance.now()/60000)};\n}\nfunction record(entry){\n st.log.push(entry); if(st.log.length>MAXLOG)st.log.splice(0,st.log.length-MAXLOG);\n try{window.localStorage.setItem(LS_LOG,JSON.stringify(st.log.slice(-60)))}catch(e){}\n}\nfunction collect(reason){\n if(!reason)reason='interval';\n const before=mem(); let ok=false,err=null;\n try{const g=typeof window.gc==='function'?window.gc:(typeof globalThis.gc==='function'?globalThis.gc:null);\n  if(g){try{g({type:'major'})}catch(e){g()} ok=true}else{err='window.gc unavailable'}}catch(e){err=String(e)}\n try{if(typeof performance.clearResourceTimings==='function')performance.clearResourceTimings()}catch(e){}\n const after=mem();\n st.last=Date.now();st.lastBefore=before;st.lastAfter=after;st.count++;st.lastOk=ok;st.lastError=err;st.exposed=ok;\n if(after&&after.usedMB!=null)st.baselineMB=after.usedMB;\n const entry={t:new Date().toISOString(),reason:reason,ok:ok,before:before&&before.usedMB,after:after&&after.usedMB,count:st.count};\n if(err)entry.err=err;\n record(entry);\n try{console.info('[FluxerGC]',reason,JSON.stringify(entry))}catch(e){}\n return entry;\n}\nfunction watchdog(){\n try{\n  const m=mem(); if(!m||!m.usedMB)return;\n  if(Date.now()-st.last<COOLDOWN_MS)return;\n  const base=st.baselineMB;\n  const limit=base?Math.max(128,Math.round(base*st.highPct/100)):Math.max(384,Math.round(m.limitMB*0.15));\n  if(m.usedMB>=limit)collect('high-water');\n }catch(e){}\n}\nlet timer=null,watchTimer=null;\nfunction arm(){if(timer)clearInterval(timer);timer=setInterval(function(){collect('interval')},st.intervalMs);if(watchTimer)clearInterval(watchTimer);watchTimer=setInterval(watchdog,WATCH_MS)}\nfunction stop(){if(timer){clearInterval(timer);timer=null}if(watchTimer){clearInterval(watchTimer);watchTimer=null}}\nfunction setIntervalMin(m){m=Math.round(Number(m)||DEF_MIN);if(!isFinite(m))m=DEF_MIN;m=Math.max(1,Math.min(180,m));st.intervalMs=m*60000;arm();try{window.localStorage&&window.localStorage.setItem(LS_INT,String(m))}catch(e){}return m}\nfunction setHighPct(p){p=Math.round(Number(p)||150);if(!isFinite(p))p=150;p=Math.max(110,Math.min(400,p));st.highPct=p;try{window.localStorage&&window.localStorage.setItem(LS_HP,String(p))}catch(e){}return p}\nfunction log(){try{const s=window.localStorage.getItem(LS_LOG);return s?JSON.parse(s):st.log}catch(e){return st.log}}\nfunction status(){return {intervalMin:Math.round(st.intervalMs/60000),highPct:st.highPct,baselineMB:st.baselineMB,count:st.count,last:st.last,lastOk:st.lastOk,lastError:st.lastError,exposed:st.exposed,mem:mem(),nextRun:st.last?st.last+st.intervalMs:0}}\nwindow.__fluxerGC={version:2,intervalMs:st.intervalMs,state:st,collect,arm,stop,setIntervalMin,setHighPct,mem,report,log,status,nextRun:function(){return st.last?st.last+st.intervalMs:0}};\ntry{const saved=window.localStorage&&window.localStorage.getItem(LS_INT);if(saved){const s=Math.round(Number(saved));if(s>=1&&s<=180)st.intervalMs=s*60000}}catch(e){}\narm();\ntry{console.info('[FluxerGC] armed',JSON.stringify({version:2,intervalMin:Math.round(st.intervalMs/60000),exposed:typeof window.gc==='function',highPct:st.highPct,report:report()}))}catch(e){}\n}catch(e){try{console.warn('[FluxerGC] init failed',e)}catch{}}})()</script></head>",
+     "new": "<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLACEHOLDER}}\">(()=>{try{\nif(window.__fluxerGC&&window.__fluxerGC.version>=3)return;\nlet storage=null;try{storage=window.localStorage}catch(e){}\nconst DEF_MIN=5,LS_INT='fluxer:gc-interval-min',LS_LOG='fluxer:gc-log',LS_HP='fluxer:gc-high-pct',MAXLOG=200,WATCH_MS=30000,COOLDOWN_MS=60000;\nconst st={version:3,intervalMs:DEF_MIN*60000,last:0,lastBefore:null,lastAfter:null,count:0,lastOk:false,lastError:null,exposed:false,baselineMB:null,highPct:150,log:[]};\nfunction savedPct(){try{const v=Math.round(Number(storage.getItem(LS_HP)));if(v>=110&&v<=400)return v}catch(e){}return 150}\nst.highPct=savedPct();\nfunction mem(){try{const m=performance.memory;if(!m)return null;return{usedMB:Math.round(m.usedJSHeapSize/1048576),totalMB:Math.round(m.totalJSHeapSize/1048576),limitMB:Math.round(m.jsHeapSizeLimit/1048576)}}catch(e){return null}}\nfunction report(){\n let dom=null,res=null;\n try{dom=document.getElementsByTagName('*').length}catch(e){}\n try{res=performance.getEntriesByType?performance.getEntriesByType('resource').length:null}catch(e){}\n return {mem:mem(),dom:dom,res:res,count:st.count,uptimeMin:Math.round(performance.now()/60000)};\n}\nfunction record(entry){\n st.log.push(entry); if(st.log.length>MAXLOG)st.log.splice(0,st.log.length-MAXLOG);\n try{storage.setItem(LS_LOG,JSON.stringify(st.log.slice(-60)))}catch(e){}\n}\nlet pending=null;\nfunction cancelPending(){\n const job=pending;pending=null;\n if(job&&typeof window.cancelIdleCallback==='function')window.cancelIdleCallback(job.id);\n}\nfunction routine(){\n if(pending||(st.last&&Date.now()-st.last<COOLDOWN_MS))return;\n if(document.hidden||typeof window.requestIdleCallback!=='function')return collect('interval');\n const job={};pending=job;\n try{job.id=window.requestIdleCallback(function(deadline){\n  if(pending!==job)return;\n  pending=null;collect('interval',deadline.didTimeout?'timeout':'idle');\n },{timeout:5000})}catch(e){pending=null;collect('interval')}\n}\nfunction collect(reason,schedule='direct'){\n cancelPending();\n if(!reason)reason='interval';\n const before=mem(),start=performance.now(); let ok=false,err=null;\n try{const g=typeof window.gc==='function'?window.gc:(typeof globalThis.gc==='function'?globalThis.gc:null);\n  if(g){try{g({type:'major'})}catch(e){g()} ok=true}else{err='window.gc unavailable'}}catch(e){err=String(e)}\n const gcMs=Math.round((performance.now()-start)*10)/10;\n let measures=null,trimmed=false;\n try{\n  measures=performance.getEntriesByType('measure').length;\n  if(measures>1000){performance.clearMeasures();trimmed=true}\n }catch(e){}\n try{if(typeof performance.clearResourceTimings==='function')performance.clearResourceTimings()}catch(e){}\n const after=mem();\n st.last=Date.now();st.lastBefore=before;st.lastAfter=after;st.count++;st.lastOk=ok;st.lastError=err;st.exposed=ok;\n if(after&&after.usedMB!=null)st.baselineMB=after.usedMB;\n const entry={t:new Date().toISOString(),reason:reason,schedule,gcMs,measures,trimmed,ok:ok,before:before&&before.usedMB,after:after&&after.usedMB,count:st.count};\n if(err)entry.err=err;\n record(entry);\n try{console.info('[FluxerGC]',reason,JSON.stringify(entry))}catch(e){}\n return entry;\n}\nfunction watchdog(){\n try{\n  const m=mem(); if(!m||!m.usedMB)return;\n  if(Date.now()-st.last<COOLDOWN_MS)return;\n  const base=st.baselineMB;\n  const limit=base?Math.max(128,Math.round(base*st.highPct/100)):Math.max(384,Math.round(m.limitMB*0.15));\n  if(m.usedMB>=limit)collect('high-water');\n }catch(e){}\n}\nlet timer=null,watchTimer=null;\nfunction arm(){cancelPending();if(timer)clearInterval(timer);timer=setInterval(routine,st.intervalMs);if(watchTimer)clearInterval(watchTimer);watchTimer=setInterval(watchdog,WATCH_MS)}\nfunction stop(){cancelPending();if(timer){clearInterval(timer);timer=null}if(watchTimer){clearInterval(watchTimer);watchTimer=null}}\nfunction setIntervalMin(m){m=Math.round(Number(m)||DEF_MIN);if(!isFinite(m))m=DEF_MIN;m=Math.max(1,Math.min(180,m));st.intervalMs=m*60000;arm();try{storage&&storage.setItem(LS_INT,String(m))}catch(e){}return m}\nfunction setHighPct(p){p=Math.round(Number(p)||150);if(!isFinite(p))p=150;p=Math.max(110,Math.min(400,p));st.highPct=p;try{storage&&storage.setItem(LS_HP,String(p))}catch(e){}return p}\nfunction log(){try{const s=storage.getItem(LS_LOG);return s?JSON.parse(s):st.log}catch(e){return st.log}}\nfunction status(){return {intervalMin:Math.round(st.intervalMs/60000),highPct:st.highPct,baselineMB:st.baselineMB,count:st.count,last:st.last,lastOk:st.lastOk,lastError:st.lastError,exposed:st.exposed,mem:mem(),nextRun:st.last?st.last+st.intervalMs:0}}\nwindow.__fluxerGC={version:3,intervalMs:st.intervalMs,state:st,collect,arm,stop,setIntervalMin,setHighPct,mem,report,log,status,nextRun:function(){return st.last?st.last+st.intervalMs:0}};\ntry{const saved=storage&&storage.getItem(LS_INT);if(saved){const s=Math.round(Number(saved));if(s>=1&&s<=180)st.intervalMs=s*60000}}catch(e){}\narm();\ntry{console.info('[FluxerGC] armed',JSON.stringify({version:3,intervalMin:Math.round(st.intervalMs/60000),exposed:typeof window.gc==='function',highPct:st.highPct,mem:mem()}))}catch(e){}\n}catch(e){try{console.warn('[FluxerGC] init failed',e)}catch{}}})()</script></head>"
+    }
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "sha256_alt": [
+    "a54a0c86903d6afbd877a2c1b5bebec3c57aef193285f0a53b723dba3e1afc5c"
+   ],
+   "post_sha256_alt": []
   },
   {
    "id": "main-gc-expose-gc",

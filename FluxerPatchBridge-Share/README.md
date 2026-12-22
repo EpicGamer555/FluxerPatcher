@@ -139,6 +139,14 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Idle-time garbage collection (0.5.21)
+
+`index-gc-idle-budget` upgrades the 0.5.20 renderer timer. Visible windows request idle time for routine GC (5 second timeout); hidden windows and older runtimes collect directly. A collection within the last minute skips that interval tick. Manual and high-water GC stay immediate and cancel queued work. Startup no longer counts DOM nodes; use `__fluxerGC.report()` on demand.
+
+Look for `[FluxerGC]` in `%APPDATA%\fluxer\logs\main.log`. `schedule` is idle, timeout or direct; `gcMs` times the GC call, not total UI pause. `before`/`after` are JS heap estimates, not Windows RAM. `measures` counts User Timing measures; above 1,000 the full measure history is cleared (`trimmed:true`), so export profiling data first. Marks, media, HTTP cache and voice workers are untouched. Settings and log writes retain access to storage when available at boot. No hard heap limit or guaranteed RAM savings.
+
+Quit Fluxer fully, extract the ZIP, run Run-Fluxer-Bridge.bat, check then apply and restart. Roll back the last apply to revert.
+
 ### More frequent memory GC, high-water GC and logging (0.5.20)
 
 - `index-gc-memory-5min-log` chains on `index-gc-memory-20min` and replaces

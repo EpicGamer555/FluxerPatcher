@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.20"
+set "VERSION=0.5.21"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -186,6 +186,8 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.21 - Idle-time routine GC, measure cleanup and gcMs in main.log.
 echo.
 echo 0.5.20 highlight - more frequent memory GC + logging:
 echo index-gc-memory-5min-log upgrades the 0.5.18 GC script: default
