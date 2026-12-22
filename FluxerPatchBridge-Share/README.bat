@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.19"
+set "VERSION=0.5.20"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -186,6 +186,15 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.20 highlight - more frequent memory GC + logging:
+echo index-gc-memory-5min-log upgrades the 0.5.18 GC script: default
+echo interval is now 5 minutes (was 20), and a 30-second watchdog runs a
+echo full GC when the JS heap reaches 150 percent of the post-GC baseline.
+echo Every GC is logged as JSON in localStorage fluxer:gc-log and as a
+echo [FluxerGC] line in the renderer console. main-gc-log-forward copies
+echo those [FluxerGC] lines into main.log so heap before/after is visible
+echo outside DevTools.
 echo.
 echo 0.5.19 highlight - lighter screen sharing (less CPU):
 echo three screen-share patches: main-webrtc-zero-copy-capture turns on

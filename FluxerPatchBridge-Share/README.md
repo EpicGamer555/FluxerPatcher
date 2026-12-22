@@ -139,6 +139,29 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### More frequent memory GC, high-water GC and logging (0.5.20)
+
+- `index-gc-memory-5min-log` chains on `index-gc-memory-20min` and replaces
+  the injected script with v2: the default interval drops from 20 to 5
+  minutes, and a 30-second watchdog runs a major GC whenever
+  `performance.memory.usedJSHeapSize` reaches 150% of the last post-GC
+  baseline (60 s cooldown; override with
+  `window.__fluxerGC.setHighPct(110..400)`). Every GC appends a JSON line
+  (`t`, `reason`, `ok`, `before`, `after`, `count`) to the ring log in
+  `localStorage['fluxer:gc-log']`, readable with `__fluxerGC.log()`; also
+  `__fluxerGC.status()`, `report()` (heap, DOM node count, resource entries,
+  uptime) and `setIntervalMin(1..180)` (saved as `fluxer:gc-interval-min`).
+  If `window.gc({type:'major'})` throws it falls back to plain `gc()`.
+- `main-gc-log-forward` (asar patch on `dist/main/Bootstrap.js`) registers
+  an `app.on('web-contents-created')` hook that attaches a `console-message`
+  listener to each webContents and writes every renderer console line that
+  starts with `[FluxerGC]` to electron-log, i.e.
+  `%APPDATA%/fluxer/logs/main.log`. The renderer console is otherwise not
+  captured, so this is what makes the before/after heap numbers observable.
+- Reading the log: `Select-String -Path
+  "$env:APPDATA\fluxer\logs\main.log" -Pattern '\[FluxerGC\]'` (or grep).
+  An immediate GC from DevTools: `__fluxerGC.collect('manual')`.
+
 ### Lighter screen sharing (0.5.19)
 
 Three patches cut the CPU cost of screen sharing without touching audio or
