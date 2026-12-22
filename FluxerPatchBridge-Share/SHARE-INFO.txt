@@ -21,8 +21,10 @@ To use it
 6. Optional: double-click README.bat for a full click-through tutorial
    (it works without Fluxer installed - covers GPU selection, encoding/decoding,
    and developer flags).
-7. In the menu, option 8 runs garbage collection (prunes patch backups older
+7. In the menu, option 8 runs backup cleanup (prunes patch backups older
    than 30 days) and option 9 toggles the GPU between Hardware GPU and iGPU.
+   The applied manifest also forces an in-app memory GC every 20 minutes
+   (index-gc-memory-20min + main-gc-expose-gc).
    The GPU choice is saved in %LOCALAPPDATA%\FluxerPatchBridge\gpu.txt and
    written into the generated launcher .bat files the next time you apply.
 

@@ -100,7 +100,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "90a535b614021c8a8c39a0310de6f87ceb883fda280d91001f253365f5a79d19",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "sha256_alt": [
     "461dda156d2f89f8c59abbe5df7cc5f8ae0a735fc715b4cfdfdbc3b199d74dea",
@@ -159,7 +160,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "f83bd9cefa4c532fe068832d5b3db06d8e432273c1d02aceeddda9acd02d72ee",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "signature": "<body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLAC"
   },
@@ -451,7 +453,8 @@
    "post_sha256_alt": [
     "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
     "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
-    "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211"
+    "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
+    "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -626,7 +629,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "5a2e5dca278a6ebe64fd537063f0cb2dd2d7264581d9f3f59c8c8b3f53cd72ec",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "sha256_alt": [
     "2ca0c206cd2c4353369e64886a10f5bde8e006cd606a75e2821098c9280cb168",
@@ -681,7 +685,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "82763cc44e432a05e0a9fe3bcee0f0d2ee3adbb4962c621a8a4e7a48e388b786",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "signature": "</head><body><div id=\"root\"></div>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NON"
   },
@@ -721,7 +726,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "441f6795e5e56cbed01ff099c3a1effb0b2a5d3248bfd39abf10fcbfecbf2c10",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "sha256_alt": [
     "987e5a61c28b2094648c012181d9a1f8957fd8e6476db1ceed6ab16fae26ffbd",
@@ -902,7 +908,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "8a6448c52fddc24f3a8f76ad43b453854ab55b8c20d20c44196507da5aede161",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ]
   },
   {
@@ -943,7 +950,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "43d8352791df1e9a5d30bca6fd07424743ecf1fa3896c13a453c112db30f5bbc",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ]
   },
   {
@@ -972,7 +980,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "9a80720cfb0ed7a466235928b3e35002b4f512299ecf39c824527ae3e8f5fb7d",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1011,7 +1020,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "3cec6a226343ec55de34c27291b64f47f35e3401fb87db8b3d3b95f873724742",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1049,7 +1059,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "8735799f692fb6561fe6283041f82ded08bccc45d259b2e6cbf5fa472718773e",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1084,7 +1095,8 @@
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "4fb49d9414d2956f15bd859f745c76836a6f27b2ec249302311b1fec5444acd3",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1117,7 +1129,8 @@
    "post_sha256_alt": [
     "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
     "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
-    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763"
+    "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1148,7 +1161,8 @@
    ],
    "post_sha256": "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
    "post_sha256_alt": [
-    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5",
+    "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad"
    ],
    "compatible": {
     "min": "2026.1213.22759",
@@ -1162,6 +1176,72 @@
      "old_count": 1
     }
    ]
+  },
+  {
+   "id": "index-gc-memory-20min",
+   "source": "fluxer-adapter",
+   "description": "0.5.18: force a full V8 major GC in the renderer every 20 minutes (window.__fluxerGC, interval adjustable), clear the resource timing buffer, and log heap before/after; pairs with main-gc-expose-gc for window.gc",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/index.html",
+   "sha256": "248203ab69e4bb0acb4284b56e70663c34f2665fbc30a2fc5b5ddad4fcee1763",
+   "sha256_alt": [
+    "944cda6fbd453f6bbcc53e9ef40464e8ae1ba6bd7630f61e140ce7f291f155d6",
+    "8ed1c08afdedae2bed04df65b1b2975dee99247ceebf9972dffc1faeaf2f68fc",
+    "6ed63880b3520f9243953c118bfc8fa5bf413f5a8ef291caf7e6bf205e5a1a20",
+    "9574d864ccecf35e0850f7c2e6815bbe18814e6b864a19d67104b873ce6d15ae",
+    "2d117293cb7fb662f74cd938f6a971a9f2f5f92102306d5e1b36728b766ae366"
+   ],
+   "post_sha256": "26573af85aec9c03e3d76992cbb8e9106125c75ed366b828c7d1ec25b93685ad",
+   "post_sha256_alt": [
+    "31ec979db4c3e75f58d377948934a559694885a77c8e8a25ac3f11550bbdb7c5"
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "replacements": [
+    {
+     "old": "setInterval(updateMeters,400);\n}catch(e){try{console.warn('[ReceiveNS] init failed',e)}catch{}}})()</script></head>",
+     "new": "setInterval(updateMeters,400);\n}catch(e){try{console.warn('[ReceiveNS] init failed',e)}catch{}}})()</script>\n<script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLACEHOLDER}}\">(()=>{try{\nif(window.__fluxerGC)return;\nconst MIN=20,MS=MIN*60000,KEY='fluxer:gc-interval-min';\nconst st={version:1,intervalMs:MS,last:0,lastBefore:null,lastAfter:null,count:0,lastOk:false,lastError:null,exposed:false};\nfunction mem(){try{const m=performance.memory;if(!m)return null;return{usedMB:Math.round(m.usedJSHeapSize/1048576),totalMB:Math.round(m.totalJSHeapSize/1048576),limitMB:Math.round(m.jsHeapSizeLimit/1048576)}}catch(e){return null}}\nfunction collect(reason){\n if(!reason)reason='interval';\n const before=mem();let ok=false,err=null;\n try{const g=typeof window.gc==='function'?window.gc:(typeof globalThis.gc==='function'?globalThis.gc:null);if(g){g({type:'major'});ok=true}else{err='window.gc unavailable'}}catch(e){err=String(e)}\n try{if(typeof performance.clearResourceTimings==='function')performance.clearResourceTimings()}catch(e){}\n const after=mem();\n st.last=Date.now();st.lastBefore=before;st.lastAfter=after;st.count++;st.lastOk=ok;st.lastError=err;st.exposed=ok;\n try{console.info('[FluxerGC]',reason,JSON.stringify({ok,before,after,count:st.count}))}catch(e){}\n return {ok,before,after}\n}\nlet timer=null;\nfunction arm(){if(timer)clearInterval(timer);timer=setInterval(function(){collect('interval')},st.intervalMs)}\nfunction stop(){if(timer){clearInterval(timer);timer=null}}\nfunction setIntervalMin(m){m=Math.round(Number(m)||MIN);if(!isFinite(m))m=MIN;m=Math.max(1,Math.min(180,m));st.intervalMs=m*60000;arm();try{window.localStorage&&window.localStorage.setItem(KEY,String(m))}catch(e){}return m}\nwindow.__fluxerGC={version:1,intervalMs:MS,state:st,collect,arm,stop,setIntervalMin,mem,nextRun:function(){return st.last?st.last+st.intervalMs:0}};\ntry{const saved=window.localStorage&&window.localStorage.getItem(KEY);if(saved){const s=Math.round(Number(saved));if(s>=1&&s<=180)st.intervalMs=s*60000}}catch(e){}\narm();\ntry{console.info('[FluxerGC] armed',JSON.stringify({intervalMs:st.intervalMs,exposed:typeof window.gc==='function'}))}catch(e){}\n}catch(e){try{console.warn('[FluxerGC] init failed',e)}catch{}}})()</script></head>",
+     "old_count": 1
+    }
+   ]
+  },
+  {
+   "id": "main-gc-expose-gc",
+   "source": "electron-adapter",
+   "description": "0.5.18: append --js-flags=--expose-gc at startup so the renderer's window.gc exists for the every-20-minute major GC",
+   "enabled": true,
+   "kind": "asar-replace",
+   "target": "resources/app.asar",
+   "inner": "dist/main/Bootstrap.js",
+   "replacements": [
+    {
+     "old_regex": "([\\w$]+)\\.commandLine\\.appendSwitch\\(\"autoplay-policy\",\"no-user-gesture-required\"\\)",
+     "new": "{{1}}.commandLine.appendSwitch(\"autoplay-policy\",\"no-user-gesture-required\"),{{1}}.commandLine.appendSwitch(\"js-flags\",\"--expose-gc\")",
+     "old_count": 1
+    }
+   ],
+   "sha256": "dd2401736e7b5b48ec9643bcfa55c5d9b91bff2697a7453dd6efdeffeda06b63",
+   "sha256_alt": [
+    "78c902fcff6f89c50e8c9b0d83ab60b3d8a1db1a9373fa933e52a680f037fdd5",
+    "2417c623f7854f33484e45b99aec525577e204c1375c8fbe138e9de2328ad4e1",
+    "f172015c32a29187c78e3b61eb95c9870adc7fe27e2fc4754d92957e5be05102",
+    "499b0abee5d14960b13d0b21f7ceee34ee9129e8e37f47bf94b2763337fec835",
+    "1b79e63626d9a1807d86f9bfa36341d98909898014213e43f3750fb85fc654e9"
+   ],
+   "post_sha256": "242b24e3b2c6be8d59ce3e0ae06d586f50876788d2963103c834744abb832257",
+   "post_sha256_alt": [
+    "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
+    "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
+    "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
+    "dd2401736e7b5b48ec9643bcfa55c5d9b91bff2697a7453dd6efdeffeda06b63"
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
   }
  ]
 }

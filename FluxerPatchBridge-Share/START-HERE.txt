@@ -15,7 +15,8 @@ FLUXER PATCH BRIDGE - QUICK START
 8. Choose 5 to preview the OpenAsar-style slim app.asar (strips unused NPM
    packages, swaps two for hand-written vanilla shims). Close Fluxer first,
    then choose 6 to install it. Choose 7 to put the original app.asar back.
-9. Choose 8 to run garbage collection (prunes patch backups older than 30 days).
+9. Choose 8 to run backup cleanup (prunes patch backups older than 30 days).
+   (In-app RAM GC every 20 minutes is the index-gc-memory-20min patch.)
 10. Choose 9 to toggle the GPU between Hardware GPU (discrete) and iGPU
     (integrated). After toggling, choose 3 (apply) to rewrite the launcher
     .bat files with the chosen GPU switch.

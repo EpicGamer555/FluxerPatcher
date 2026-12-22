@@ -125,7 +125,7 @@ echo [4] Roll back the last apply
 echo [5] Slim build (OpenAsar-style): preview only
 echo [6] Slim build: install slim app.asar - close Fluxer first
 echo [7] Slim build: restore original app.asar
-echo [8] Run garbage collection
+echo [8] Backup cleanup (prune old patch backups)
 echo [9] Toggle GPU (iGPU/Hardware) - current: %GPU_LABEL%
 echo [Q] Quit
 choice /c 123456789Q /n /m "Choose an action: "
@@ -193,13 +193,14 @@ set "RESULT=%errorlevel%"
 goto :finished
 
 :gc_collect
-echo Running garbage collection...
+echo Running backup cleanup...
 set "GC_ROOT="
 if exist "%CONFIG_FILE%" for /f "usebackq delims=" %%I in ("%CONFIG_FILE%") do set "GC_ROOT=%%I"
 if defined GC_ROOT if exist "%GC_ROOT%\.fluxer-patch-bridge\backups" (
     forfiles /p "%GC_ROOT%\.fluxer-patch-bridge\backups" /s /d -30 /c "cmd /c rd /q /s @path" 2>nul
 )
-echo GC complete - old backups older than 30 days pruned
+echo Backup cleanup complete - old backups older than 30 days pruned
+echo In-app RAM GC runs every 20 minutes (patch index-gc-memory-20min).
 set "RESULT=0"
 goto :finished
 

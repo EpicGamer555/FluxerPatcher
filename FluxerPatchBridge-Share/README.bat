@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.17"
+set "VERSION=0.5.18"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -124,7 +124,8 @@ echo   4 - Roll back the last apply. Restores the backups.
 echo   5 - Slim build preview (OpenAsar-style). No changes.
 echo   6 - Slim build install. Replaces app.asar. Close Fluxer first!
 echo   7 - Restore the original app.asar from the slim backup.
-echo   8 - Garbage collection. Prunes patch backups older than 30 days.
+echo   8 - Backup cleanup. Prunes patch backups older than 30 days.
+echo       In-app RAM GC is the index-gc-memory-20min patch (applied by option 3).
 echo   9 - Toggle GPU (iGPU/Hardware). Saves your GPU choice; run 3
 echo       (apply) after toggling to rewrite the launcher .bat files.
 echo   Q - Quit. No changes.
@@ -185,6 +186,13 @@ echo.
 echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
+echo.
+echo 0.5.18 highlight - memory GC every 20 minutes:
+echo the new index-gc-memory-20min patch runs a full V8 major GC in the
+echo renderer every 20 minutes (window.__fluxerGC; clears the resource
+echo timing buffer and logs heap before/after) and main-gc-expose-gc adds
+echo --js-flags=--expose-gc so window.gc exists. Menu 8 is now labelled
+echo backup cleanup (it only prunes old patch backups).
 echo.
 echo 0.5.17 highlight - survives Fluxer serving its BUNDLED renderer:
 echo since Fluxer build 2026.1221.210856 the app retires the downloaded

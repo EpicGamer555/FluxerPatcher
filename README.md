@@ -22,7 +22,7 @@ The launcher remembers the validated location per Windows user in
 
 See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
 
-A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), how check/apply validate patches against your build's content, slim build options (menus 5-7), garbage collection (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
+A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), how check/apply validate patches against your build's content, slim build options (menus 5-7), backup cleanup (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
 
 ### GPU selection and developer flags
 
@@ -125,6 +125,19 @@ models that process every stream in sequence:
   the three models and the wasm runtime are zlib-compressed). The engine
   appends those files to the module's `module.json` (asset patches carry
   `"upsert": true` for that) and they are removed again on rollback.
+
+### Periodic memory GC (0.5.18)
+
+- `index-gc-memory-20min` adds a small script to `index.html` that runs a
+  full V8 major GC every 20 minutes (`window.gc({type:'major'})`), clears the
+  resource timing buffer and logs `[FluxerGC]` heap before/after to the
+  console. `window.__fluxerGC` exposes `state`, `collect()`, `setIntervalMin()`
+  (1-180 minutes, saved in `localStorage` when available) and `mem()`.
+- `main-gc-expose-gc` (asar patch) appends `--js-flags=--expose-gc` at
+  startup so `window.gc` exists in the renderer. Both patches are applied
+  and rolled back with the rest of the manifest.
+- Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
+  "backup cleanup" so it is not confused with the in-app GC.
 
 ## Command-line usage
 
