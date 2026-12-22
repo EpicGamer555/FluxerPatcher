@@ -10,12 +10,12 @@ class CallAudioTests(unittest.TestCase):
         subprocess.run(["node", "-e", r"""
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const src = JSON.parse(fs.readFileSync('patches/manifest.json')).patches
-  .find(p=>p.id==='rx-busy-call').replacements[0].new;
+  .find(p=>p.id==='rx-busy-cost').replacements[0].new;
 assert.ok(src.includes('overlay v16 init'), 'overlay is v16');
 const logs=[], armed=[], T=[];
 const STUB={
   CHAIN_GRACE_MS:6000, CHAIN_RETRY_MS:20000, CHAIN_ADMIT_MS:4.0, CHAIN_BUDGET_MS:8,
-  STAGE_MS:{dfn:2.6,gtcrn:3.4,dtln:3.2},
+  STAGE_MS:{dfn:3.12,gtcrn:2.86,dtln:3.62},
   settings:{stages:{dfn:true,gtcrn:true,dtln:true}},
   normStages:s=>({dfn:!s||s.dfn!==false,gtcrn:!s||s.gtcrn!==false,dtln:!s||s.dtln!==false}),
   trackTag:t=>String(t), log:(...a)=>logs.push(a.join(' ')), chainOps:{stats:()=>[]}, chainTrackCount:()=>1,
@@ -38,11 +38,12 @@ for(let i=1;i<=6;i++){
 assert.deepEqual(t1.__fluxerRxTrim,{dfn:true,gtcrn:false,dtln:false});
 assert.equal(slot1.retryAfter, 11500);
 assert.deepEqual(lighterStagesFor({dfn:true,gtcrn:true,dtln:true}),{dfn:true,gtcrn:false,dtln:false});
-assert.deepEqual(lighterStagesFor({dfn:false,gtcrn:true,dtln:true}),{dfn:false,gtcrn:false,dtln:true});
+assert.deepEqual(lighterStagesFor({dfn:false,gtcrn:true,dtln:true}),{dfn:false,gtcrn:true,dtln:false});
 assert.equal(lighterStagesFor({dfn:true,gtcrn:false,dtln:false}), null);
 assert.equal(stagesLabel({dfn:true,gtcrn:true,dtln:true}), 'DFN3+GTCRN+DTLN');
 assert.equal(trackCostMs({__rxStats:{msAvg:2.2}}), 2.2);
-assert.equal(trackCostMs({__rxStages:{dfn:true,gtcrn:true,dtln:false}}), 6);
+assert.ok(Math.abs(trackCostMs({__rxStages:{dfn:true,gtcrn:true,dtln:false}})-5.98)<1e-9);
+assert.ok(Math.abs(trackCostMs({__rxStages:{dfn:false,gtcrn:true,dtln:true}})-6.48)<1e-9);
 
 // 2) single stage and still slow: RNNoise temporarily, with a retry deadline.
 const t2={audioContext:{state:'running'},attachedElements:[1]};
@@ -129,10 +130,13 @@ assert.equal(sent2,2);
         subprocess.run(["node", "-e", r"""
 const assert = require('node:assert/strict'), fs = require('node:fs');
 const m = JSON.parse(fs.readFileSync('patches/manifest.json'));
-const src = m.patches.find(p=>p.id==='rx-busy-call').replacements[0].new;
-const busy = m.patches.find(p=>p.id==='rx-busy-call');
-assert.ok(busy && busy.replacements[0].new === src, 'rx-busy-call carries the v16 overlay');
-assert.equal(busy.sha256, m.patches.find(p=>p.id==='rx-group-call').post_sha256, 'chain pre hash');
+const busy = m.patches.find(p=>p.id==='rx-busy-cost'), prev = m.patches.find(p=>p.id==='rx-busy-call'), group = m.patches.find(p=>p.id==='rx-group-call');
+const src = busy.replacements[0].new;
+assert.ok(prev.replacements[0].old === group.replacements[0].new, 'v16 patch chains on the v15 overlay');
+assert.ok(busy.replacements[0].old === prev.replacements[0].new, 'v17 patch chains on the v16 overlay');
+assert.equal(prev.sha256, group.post_sha256, 'v16 pre hash');
+assert.equal(busy.sha256, prev.post_sha256, 'v17 pre hash');
+assert.ok(src.includes('dfn:3.12,gtcrn:2.86,dtln:3.62'), 'benchmarked stage costs');
 for (const needle of [
   'setInterval(schedBusy,CHAIN_SCHED_MS)',
   "chainOps.create(ctx,t.__fluxerRxTrim||null)",
