@@ -55,6 +55,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
       this.received++;
       if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
       for (let bi = 0; bi < d.buf.length; bi++) if (!isFinite(d.buf[bi])) d.buf[bi] = 0; // never let a non-finite sample silence the stream
+      if (d.ms > 6 && !this.slowSent) { this.slowSent = true; this.port.postMessage({t:'slow', ms:d.ms}); }
       if (typeof d.ms === 'number' && d.ms >= 0) { this.msAvg = this.msAvg ? this.msAvg * 0.9 + d.ms * 0.1 : d.ms; if (d.ms > this.msMax) this.msMax = d.ms; }
       const q0 = d.q | 0;
       if (q0 < 0 || q0 % this.B !== 0) { this.late++; this.lateBad++; return; }

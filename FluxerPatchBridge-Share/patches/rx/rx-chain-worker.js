@@ -1,9 +1,5 @@
 'use strict';
-// rx-chain-worker.js — runs the neural receive-side denoise chain off the main thread.
-// The overlay pools up to 8 of these workers (one per participant track) so several tracks run on
-// parallel threads instead of queueing behind each other in a single worker. ORT sessions load
-// lazily for the selected stages only (GTCRN/DTLN stay unloaded unless enabled) and are warmed once
-// per stage selection.
+// Shared ORT sessions; one StreamChain per track id.
 // Protocol:
 //   main -> worker : {t:'init', stages:{dfn,gtcrn,dtln}, urls:{ort, core, mjs, wasm, dfn, dfnStates, gtcrn, dtln1, dtln2}}
 //                    {t:'stages', stages:{dfn,gtcrn,dtln}, ack:true, ackId}   (takes effect on the next block;
@@ -195,7 +191,7 @@ async function runBlock(d, port) {
   var x = new Float32Array(d.buf);
   var t0 = performance.now();
   var y = await ent.ch.push(x);
-  var ms = Math.round((performance.now() - t0) * 100) / 100;
+  var ms = performance.now() - t0;
   var out = { t: 'out', id: d.id, q: d.q, buf: y, ms: ms };
   if (port) port.postMessage(out, [y.buffer]);
   else self.postMessage(out, [y.buffer]);

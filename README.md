@@ -139,6 +139,15 @@ models that process every stream in sequence:
 - Launcher menu 8 only prunes old patch backups (30+ days); it is labelled
   "backup cleanup" so it is not confused with the in-app GC.
 
+### Shared voice processing and memory cleanup (0.5.24)
+
+- Incoming neural voice tracks share one ONNX worker with separate stream state. A block over 6 ms switches that track to RNNoise. A single timing spike can trigger fallback.
+- Sets V8 old space to 512 MiB (not a total RAM limit). Clears the session HTTP cache after five continuous minutes minimized. Cached content may need to download again.
+- Hidden-window garbage collection unloads eligible off-screen media and restores sources on return. Playing video is excluded.
+- Message commits now enforce the existing 50-channel eviction policy. Retained channels are exempt.
+
+Close Fluxer, extract the ZIP into a new folder, run `Run-Fluxer-Bridge.bat`, choose **[3] Apply patches**, then start Fluxer normally.
+
 ### Normal startup and per-person RNNoise (0.5.23)
 
 Fully quit Fluxer including the tray. Extract the ZIP, open `Run-Fluxer-Bridge.bat`, check and select **[3] Apply patches**. Launch normally from your existing shortcut. No shortcut editing, extra launcher or background patcher. Reapply after a Fluxer update if it replaces patched files. Older BATs are not deleted; stop using them. Roll back the last apply with [4].
