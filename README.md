@@ -139,6 +139,7 @@ models that process every stream in sequence:
 
 ### Busy calls and 30-player rooms (0.5.27)
 
+- 0.5.29 pauses hidden receive meters, keeps audio maintenance active and requests a 30 fps ceiling for high-rate display captures after two seconds hidden. Restores prior constraints when visible unless the app changed them. Session opt-out: `window.__fluxerDisplayBudget.setEnabled(false)`.
 - 0.5.28 refines the stage cost model with the benchmark numbers (3.12 / 2.86 / 3.62 ms) and keeps DFN3 as the trim target whenever DFN3 is enabled; if DFN3 is off, the cheapest enabled stage (GTCRN) is kept.
 
 - A 30-person call no longer walks every track back to RNNoise. Each worker gets an admission budget (`CHAIN_ADMIT_MS`, half of the 8 ms block): only tracks that are speaking right now and whose combined cost fits that budget send audio to the worker, loudest first, and a lone speaker is always admitted even when slow. Tracks that are not admitted keep their time-aligned dry signal through a soft idle gate (about -16.5 dB on anything below 2.5x the tracked noise floor, unity on speech), so speech onset is never delayed and quiet tracks cost no CPU.
