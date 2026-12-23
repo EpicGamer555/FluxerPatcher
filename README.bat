@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.29"
+set "VERSION=0.5.30"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -187,7 +187,7 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
-echo 0.5.29 - Apply with [3], then launch from your normal shortcut.
+echo 0.5.30 - Apply with [3], then launch from your normal shortcut.
 echo Noise cancel gear: People in call - Default, RNNoise or Off.
 echo.
 echo 0.5.21 - Idle-time routine GC, measure cleanup and gcMs in main.log.

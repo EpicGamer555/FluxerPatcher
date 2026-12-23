@@ -139,6 +139,7 @@ models that process every stream in sequence:
 
 ### Busy calls and 30-player rooms (0.5.27)
 
+- 0.5.30 Quiet UI: choose a chat or press Load current chat after startup. Disables typing, CSS motion and speculative history preloads. Filters foreground message events to the open chat/thread and joined VC. Inactive counters may go stale. Gateway, account sync, media, voice and server push still run. Roll back the entire update to restore defaults.
 - 0.5.29 pauses hidden receive meters, keeps audio maintenance active and requests a 30 fps ceiling for high-rate display captures after two seconds hidden. Restores prior constraints when visible unless the app changed them. Session opt-out: `window.__fluxerDisplayBudget.setEnabled(false)`.
 - 0.5.28 refines the stage cost model with the benchmark numbers (3.12 / 2.86 / 3.62 ms) and keeps DFN3 as the trim target whenever DFN3 is enabled; if DFN3 is off, the cheapest enabled stage (GTCRN) is kept.
 
