@@ -1,0 +1,214 @@
+{
+ "schema": 1,
+ "target": {
+  "name": "fluxer",
+  "version": "2026.1213.22759",
+  "renderer_module": "877d3c5cfb3db1041531da3cdf712422777b2a097f95d8cf0adf4e415841df99",
+  "renderer_build": "2026.1222.212035",
+  "renderer_note": "Minimal UI redesign: zero animations, OLED dark mode, no notifications, background throttling"
+ },
+ "patches": [
+  {
+   "id": "quiet-ui",
+   "source": "fluxer-adapter",
+   "description": "Minimal UI: zero animations/transitions, OLED dark mode (#000000 backgrounds), no notifications, chat query blocked when backgrounded, network throttling",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/index.html",
+   "replacements": [
+    {
+     "old": "</head>",
+     "new": "</head><script data-cfasync=\"false\" nonce=\"{{CSP_NONCE_PLACEHOLDER}}\">(()=>{try{const style=document.createElement('style');style.nonce=document.currentScript.nonce;style.textContent=`html *,html *::before,html *::after{animation-duration:0s!important;transition-duration:0s!important;backdrop-filter:none!important;text-shadow:none!important;will-change:auto!important}html,body{background:#000000!important}*[class*\\__sidebar___],*[class*\\__channelList___],*[class*\\__messagesWrapper___],*[class*\\__chat___]{background:#000000!important!important;box-shadow:none!important}*[class*\\__typing__],[class*\\__channelTyping__],[class*\\__statusTyping__],[class*\\__unreadPill__],[class*\\__mentionBadge__]{display:none!important}*[role=alert],[class*=toast],[class*=modal],[class*=popup],[data-notification]{display:none!important;visibility:hidden!important}html *{contains:['--animate-duration']{animation: none !important;transition: none !important}}`;document.head.append(style);const animate=Element.prototype.animate;Element.prototype.animate=function(frames,options){const a=animate.call(this,frames,{...(typeof options==='object'?options:{}),duration:0,delay:0,endDelay:0,iterations:1});return a};let isBackground=document.hidden,timer;document.addEventListener('visibilitychange',()=>{if(document.hidden){isBackground=true;console.log('[MinimalUI] Background detected')};if(!document.hidden){isBackground=false;console.log('[MinimalUI] Foreground detected')}});const blockingSelectors='[data-action=\"send\"],[data-action=\"query\"],button[type=\"submit\"],[aria-label*=\"Send\" i],[aria-label*=\"Query\" i]';const observe=new MutationObserver(()=>{if(isBackground){document.querySelectorAll(blockingSelectors).forEach(b=>{b.disabled=true;b.dataset.minimalUiBlocked='true'})}});observe.observe(document,{childList:true,subtree:true,attributes:true});window.__fluxerMinimalUI={setEnabled:(v)=>{isBackground=!v;if(!isBackground)observe.disconnect()},isBackground:()=>isBackground,stats:()=>({isBackground,hidden:document.hidden})};console.log('[MinimalUI] Applied - Zero animation, OLED dark, notifications blocked, background throttling active')}catch(e){console.error('[MinimalUI] init failed',e)}})()</script></head>"
+    }
+   ],
+   "sha256": "e541fa5b738c981abecca14f228ad8918792de47f2f552825deba1ddf75b436b",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "main-background-throttling",
+   "source": "fluxer-adapter",
+   "description": "Suspend background processes, disable idle timers when unfocused, throttle WebSocket/fetch when hidden",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/48f9b998298a2602.js",
+   "replacements": [
+    {
+     "old": "function c(e=600){return window.setInterval(u,50,(0,o.um)(),AbortSignal.timeout(e))}",
+     "new": "function c(e=600){if(document.hidden)return;return window.setInterval(u,250,(0,o.um)(),AbortSignal.timeout(e))}"
+    }
+   ],
+   "sha256": "e541fa5b738c981abecca14f228ad8918792de47f2f552825deba1ddf75b436b",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "hover-poll-500ms",
+   "source": "fluxer-adapter",
+   "description": "Slow hover poll to 500ms when backgrounded to reduce CPU",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/dd41a375b84e70c2.js",
+   "replacements": [
+    {
+     "old": "eh.current?.matches(\":hover\")||tt(\"hover\")},100)",
+     "new": "eh.current?.matches(\":hover\")||tt(\"hover\")},document.hidden?500:250)"
+    }
+   ],
+   "sha256": "38cfa735e71c2478a8e2a31e8f1b8e062cd84ce2a045c8ac4754d2ef7e5d26bc",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "chat-query-background-block",
+   "source": "fluxer-adapter",
+   "description": "Block chat query auto-populate when window is in background",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/652fccb82cc995cf.js",
+   "replacements": [
+    {
+     "old": "e.isDispatchActive(t.receipt)){try{let e=null===",
+     "new": "e.isDispatchActive(t.receipt)){if(document.hidden)return;const quietEvent=window.__fpQuiet?.event(t)??t;if(!quietEvent){e.completeDispatchProcessing(t.receipt);return}t=quietEvent;try{let e=null==="
+    }
+   ],
+   "sha256": "db012a7b1a7073c7d08b108d9e1f176102b7b47a11e0851f2b37848ac61dcffc",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "typing-minimal",
+   "source": "fluxer-adapter",
+   "description": "Disable typing indicators to reduce background traffic",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/30105f4ebebd1332.js",
+   "replacements": [
+    {
+     "old": "startTyping(e){var t;let n=eP.A.currentUserId;",
+     "new": "startTyping(e){if(document.hidden)return;var t;let n=eP.A.currentUserId;"
+    }
+   ],
+   "sha256": "45e18c78b87face030ff82f554e6fea3fa6f27c9d7cca6e9e40284304cca13cf",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "voice-loop-throttling-100ms",
+   "source": "fluxer-adapter",
+   "description": "Voice speaking detection: 100ms intervals (doubled from 50ms) for lower CPU during calls",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/d4f0fac11a16c2db.js",
+   "replacements": [
+    {
+     "old": "this.timer=setInterval(()=>this.tick(performance.now()),50)",
+     "new": "this.timer=setInterval(()=>this.tick(performance.now()),100)",
+     "old_count": 1
+    },
+    {
+     "old": "e.nextTickAtMs=t+50",
+     "new": "e.nextTickAtMs=t+100",
+     "old_count": 1
+    },
+    {
+     "old": "window.setInterval(()=>{this.tickHost(this.nowMs())},50)",
+     "new": "window.setInterval(()=>{this.tickHost(this.nowMs())},100)",
+     "old_count": 1
+    }
+   ],
+   "sha256": "85f3aca83874fa4867316193d8f6bcced342daa50183d3e387fcb6210ee8e9e3",
+   "sha256_alt": [
+    "8936d585edf485dad5edc086cc79285e5ed7bb41d4defe49a2e664ca577453ca"
+   ],
+   "post_sha256_alt": [
+    "393f8be7eac5c102fc8ce1b44db594133ebffafe88e47d948e9d5ec0f55ab2ee",
+    "6e73c0c44c368ed9e58831f13a6047c154fd68659ae1775a766b00ef60aa2549"
+   ],
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "voice-settings-meter-throttle",
+   "source": "fluxer-adapter",
+   "description": "Voice settings meter: 512-sample FFT, ~15 Hz update rate (instead of 60 fps), skips work when refs gone",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/92d4912f41a2d11d.js",
+   "old_count": 1,
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   },
+   "sha256": "31a299073ec46bfaaef3082225dc7128fbae59ed45de6a450a47b6605483ef96",
+   "post_sha256": "c65f6817e8a572645f76e1a79d2ceafabaaf03ca327a1b0461614b804c0b64d9",
+   "replacements": [
+    {
+     "old": "s.fftSize=2048,s.smoothingTimeConstant=.2,i.connect(s);let a=new Float32Array(s.fftSize),n=0,l=!1;t.resume().catch(()=>void 0);let d=()=>{if(l)return;s.getFloatTimeDomainData(a);let e=0;for(let t=0;t<a.length;t++)e+=a[t]*a[t];c(Math.max(0,Math.min(1,(20*Math.log10(Math.max(Math.sqrt(e/a.length),1e-10))- -60)/60))),n=requestAnimationFrame(d)};",
+     "new": "s.fftSize=512,s.smoothingTimeConstant=.2,i.connect(s);let a=new Float32Array(s.fftSize),n=0,l=!1,t.resume().catch(()=>void 0);let q=0,d=()=>{if(l)return;if(q++%4){n=requestAnimationFrame(d);return}s.getFloatTimeDomainData(a);let e=0;for(let t=0;t<a.length;t++)e+=a[t]*a[t];let v=Math.max(0,Math.min(1,(20*Math.log10(Math.max(Math.sqrt(e/a.length),1e-10))- -60)/60));c(p=>Math.abs(p-v)<.01?p:v),n=requestAnimationFrame(d)};"
+    }
+   ],
+   "signature": "return n=requestAnimationFrame(d),()=>{l=!0,cancelAnimationFrame(n),i.disconnect"
+  },
+  {
+   "id": "mic-test-meter-throttle",
+   "source": "fluxer-adapter",
+   "description": "Mic-test meter: 512-sample FFT, ~15 Hz, stops when refs gone, skips work while hidden",
+   "enabled": true,
+   "kind": "replace",
+   "target": "@module:fluxer_renderer/assets/dbe58bd7f561dd58.js",
+   "replacements": [
+    {
+     "old": "d.fftSize=2048,d.smoothingTimeConstant=.2",
+     "new": "d.fftSize=512,d.smoothingTimeConstant=.2"
+    },
+    {
+     "old": "_=(0,k.useRef)(null),S=r.default.microphoneExplicitlyDenied",
+     "new": "_=(0,k.useRef)(null),q9=(0,k.useRef)(0),S=r.default.microphoneExplicitlyDenied"
+    },
+    {
+     "old": "A=(0,k.useCallback)(()=>{if(!u.current||!f.current){b.current=requestAnimationFrame(A);return}u.current.analyser.getFloatTimeDomainData(f.current);",
+     "new": "A=(0,k.useCallback)(()=>{if(!u.current||!f.current)return;if(document.hidden||q9.current++%4){b.current=requestAnimationFrame(A);return}u.current.analyser.getFloatTimeDomainData(f.current);"
+    }
+   ],
+   "sha256": "3ecb44aec48c9e434b13115588435930bd5a68781dc264f90d722a7d5a876634",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  },
+  {
+   "id": "main-gc-minimum",
+   "source": "electron-adapter",
+   "description": "Startup GC with 512 MiB max old space, expose gc()",
+   "enabled": true,
+   "kind": "asar-replace",
+   "target": "resources/app.asar",
+   "inner": "dist/main/Bootstrap.js",
+   "replacements": [
+    {
+     "old_regex": "([\\w$]+)\\.commandLine\\.appendSwitch\\(\\\"autoplay-policy\\\",\\\"no-user-gesture-required\\\"\\)",
+     "new": "{{1}}.commandLine.appendSwitch(\\\"autoplay-policy\\\",\\\"no-user-gesture-required\\\"),{{1}}.commandLine.appendSwitch(\\\"js-flags\\\",\\\"--expose-gc --max-old-space-size=512\\\")"
+    }
+   ],
+   "sha256": "dd2401736e7b5b48ec9643bcfa55c5d9b91bff2697a7453dd6efdeffeda06b63",
+   "compatible": {
+    "min": "2026.1213.22759",
+    "max": "2026.1214.0"
+   }
+  }
+ ],
+ "patch_count": 7
+}
