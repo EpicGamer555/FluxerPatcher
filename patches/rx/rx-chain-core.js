@@ -782,7 +782,10 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
         this.overflow++;
         continue;
       }
-      var chunk = Math.min(cap - this.qCount, n - pos);
+      // The chunk must fit both the free space in the ring AND the contiguous space left
+      // before the end of the backing array; set() throws RangeError otherwise (the ring
+      // wrapping near the end of qbuf was the "worklet error" / "filter error" crash).
+      var chunk = Math.min(cap - this.qCount, cap - this.qTail, n - pos);
       this.qbuf.set(a.subarray(pos, pos + chunk), this.qTail);
       this.qTail = (this.qTail + chunk) % cap;
       this.qCount += chunk;
@@ -806,7 +809,7 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
       this.qHead = head;
       this.qCount -= got;
     }
-    if (got < n) { out.fill(got, n); this.stats.underruns++; }
+    if (got < n) { out.fill(0, got, n); this.stats.underruns++; }
     return out;
   };
   StreamChain.prototype._dfnFrame = async function () {
@@ -836,8 +839,78 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
   };
   StreamChain.prototype.backlog = function () { return this.qCount; };
 
+  // -------- rate bridge: run the 48 kHz chain inside a context of another sample rate --------
+  // Some audio contexts are created at the hardware rate (44.1 kHz is common outside calls), but
+  // every model in the chain — DFN3 frames, the 3:1 16 kHz resamplers and the 4752-sample latency —
+  // is defined at 48 kHz. A linear-interpolation resampler pair converts the worklet's blocks up to
+  // 48 kHz and the chain's reply back down, phase-continuous across blocks, so the caller always gets
+  // exactly as many samples as it sent and the worklet's quantum numbering stays valid.
+  function LinRes(inRate, outRate) {
+    this.ratio = inRate / outRate;      // input samples per output sample
+    this.t = 0;                         // fractional position inside the current input interval
+    this.prev = 0;
+    this.primed = false;
+    this.tmp = new Float32Array(4096);
+  }
+  LinRes.prototype.process = function (input) {
+    var out = this.tmp, k = 0, r = this.ratio;
+    for (var i = 0; i < input.length; i++) {
+      var x = input[i];
+      if (!this.primed) { this.primed = true; this.prev = x; continue; }
+      while (this.t < 1) {
+        if (k === out.length) { var bigger = new Float32Array(out.length * 2); bigger.set(out); out = this.tmp = bigger; }
+        out[k++] = this.prev + (x - this.prev) * this.t;
+        this.t += r;
+      }
+      this.t -= 1;
+      this.prev = x;
+    }
+    return Float32Array.from(out.subarray(0, k));
+  };
+
+  function RateBridge(ctxRate) {
+    this.rate = ctxRate | 0;
+    this.pass = !(this.rate > 0) || this.rate === 48000;
+    if (this.pass) return;
+    this.up = new LinRes(this.rate, 48000);    // context rate -> 48 kHz
+    this.down = new LinRes(48000, this.rate);  // 48 kHz -> context rate
+    this.fifo = new Float32Array(8192);
+    this.fHead = 0; this.fLen = 0;
+  }
+  // Feeds one block (of the context's rate) through the chain; returns exactly block.length samples.
+  RateBridge.prototype.push = async function (chain, block) {
+    if (this.pass) return chain.push(block);
+    var n = block.length;
+    var x48 = this.up.process(block);
+    var y48 = x48.length ? await chain.push(x48) : new Float32Array(0);
+    var y = y48.length ? this.down.process(y48) : new Float32Array(0);
+    // Append the reply to the FIFO (which absorbs the +-1 sample block rounding), then hand the
+    // caller exactly n samples.
+    if (this.fHead + this.fLen + y.length > this.fifo.length) {
+      var need = this.fLen + y.length;
+      if (need > this.fifo.length) {
+        var f = new Float32Array(Math.max(need, this.fifo.length * 2));
+        f.set(this.fifo.subarray(this.fHead, this.fHead + this.fLen));
+        this.fifo = f;
+      } else if (this.fHead > 0) {
+        this.fifo.copyWithin(0, this.fHead, this.fHead + this.fLen);
+      }
+      this.fHead = 0;
+    }
+    if (y.length) { this.fifo.set(y, this.fHead + this.fLen); this.fLen += y.length; }
+    var out = new Float32Array(n);
+    var take = Math.min(n, this.fLen);
+    if (take > 0) {
+      out.set(this.fifo.subarray(this.fHead, this.fHead + take));
+      this.fHead += take; this.fLen -= take;
+    }
+    if (this.fLen === 0) this.fHead = 0;
+    return out;
+  };
+
   globalThis.RxChainCore = {
     StreamChain: StreamChain,
+    RateBridge: RateBridge,
     DFN_STATES: DFN_STATES,
     NFFT: NFFT, HOP_G: HOP_G, HOP_D: HOP_D, HALF: HALF,
     resampleDown: function (x) { return new Down3().push(x); },

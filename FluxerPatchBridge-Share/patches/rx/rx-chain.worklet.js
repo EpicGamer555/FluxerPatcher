@@ -76,7 +76,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
     this.data = null;
     this._onData = (ev) => {
       const d = ev && ev.data;
-      if (d && d.t === 'error') { this.errors++; this.port.postMessage({ t: 'error', message: d.message, id: d.id }); return; }
+      if (d && d.t === 'error') { this.errors++; this.pending = Math.max(0,this.pending-1); this.port.postMessage({ t: 'error', message: d.message, id: d.id }); return; }
       this.pending = Math.max(0,this.pending-1);
       this.received++;
       if (!d || d.t !== 'out' || !(d.buf instanceof Float32Array) || d.buf.length !== this.B * 128) { this.late++; this.lateBad++; return; }
@@ -177,7 +177,7 @@ class RxChainProcessor extends AudioWorkletProcessor {
         this.pending++;
         // No transfer: postMessage clones synchronously, so inBuf can be reused for the next
         // block instead of being detached and replaced with a fresh Float32Array per block.
-        this.data.postMessage({ t:'in', id:this.id, q:start, buf:block });
+        this.data.postMessage({ t:'in', id:this.id, q:start, buf:block, rate:sampleRate });
       }
     }
     const src = q - this.D;

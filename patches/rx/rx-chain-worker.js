@@ -73,7 +73,12 @@ self.onmessage = function (ev) {
     port.onmessage = function (e2) {
       var m = (e2 && e2.data) || {};
       if (m.t === 'in') enqueue(function () { return runBlock(m, port); }, port, m.id);
-      else if (m.t === 'kill') enqueue(function () { chains.delete(m.id); perStages.delete(m.id); return null; }, port, m.id);
+      else if (m.t === 'kill') {
+        enqueue(function () { chains.delete(m.id); perStages.delete(m.id); return null; }, port, m.id);
+        // The chain is gone: drop the port too so the worker stops holding this track's channel.
+        try { port.onmessage = null; } catch (e) {}
+        try { if (port.close) port.close(); } catch (e) {}
+      }
     };
     if (port.start) port.start();
   }
@@ -189,15 +194,26 @@ async function runBlock(d, port) {
   if (!modelsReady(st)) throw new Error('models not loaded for stages ' + sig(st));
   var ent = chains.get(d.id);
   if (!ent) {
-    ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }, { stages: st }) };
+    ent = { ch: new C.StreamChain(ort, { dfn: sessions.dfn, gtcrn: sessions.gtcrn, dtln1: sessions.dtln1, dtln2: sessions.dtln2, dfnStates: dfnInit }, { stages: st }), bridge: null };
     chains.set(d.id, ent);
   }
   ent.ch.setStages(st);
     // The worklet transfers the input ArrayBuffer (zero-copy wrap) and may send a Float32Array on
     // the legacy path; only allocate when the message is not already a Float32Array.
     var x = d.buf instanceof Float32Array ? d.buf : new Float32Array(d.buf);
+  // The worklet reports the rate of its audio context; anything other than 48 kHz is bridged
+  // around the (48 kHz) chain so the filter keeps working on hardware-rate contexts (44.1 kHz).
+  var rate = (d.rate | 0) || 48000;
+  if (!ent.bridge || ent.bridge.rate !== rate) ent.bridge = new C.RateBridge(rate);
   var t0 = performance.now();
-  var y = await ent.ch.push(x);
+  var y;
+  try {
+    y = await ent.bridge.push(ent.ch, x);
+  } catch (e) {
+    // Do not keep a half-broken chain (and its buffers/state) alive for a track whose block threw.
+    chains.delete(d.id);
+    throw e;
+  }
   var ms = performance.now() - t0;
   var out = { t: 'out', id: d.id, q: d.q, buf: y, ms: ms };
   if (port) port.postMessage(out, [y.buffer]);
