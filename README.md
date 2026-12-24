@@ -376,39 +376,3 @@ one packed JS file whose content matches the replacements.
 ```text
 python -m unittest discover -s tests -v
 ```
-
-## Minimal UI Patch (v0.5.32+)
-
-For users with OLED displays or who want maximum CPU/memory efficiency, a minimal UI patch is available that:
-
-- **Zero animations**: All CSS transitions and JavaScript animations disabled (0ms duration)
-- **OLED dark mode**: Pure black backgrounds (`#000000`) for power savings
-- **No notifications/popups**: Blocks all toast, modal, alert, push notifications
-- **Background chat blocking**: Disables send/query buttons when window unfocused
-- **Network throttling**: Reduces fetch/WS priority when in background
-- **CPU reduction**: Doubles polling intervals from 50ms→100ms, slows FFT analysis
-- **Memory optimization**: Reduced max old space to 512 MiB
-
-### Files
-
-- `patches/minimal-ui.js` - JavaScript patch for runtime modifications
-- `patches/minimal-manifest.json` - Full manifest with 7 targeted patches
-
-### Usage
-
-```bash
-cd "/c/Users/Admin/Documents/ChatGPT/new fluxer"
-Run-Fluxer-Bridge.bat check "C:\Users\Admin\AppData\Local\fluxer_desktop\current" -m patches/minimal-manifest.json
-Run-Fluxer-Bridge.bat apply "C:\Users\Admin\AppData\Local\fluxer_desktop\current" -m patches/minimal-manifest.json
-```
-
-Or use CLI directly:
-```bash
-python -m fluxer_patch_bridge.cli check --root "C:/Users/Admin/AppData/Local/fluxer_desktop/current" --manifest patches/minimal-manifest.json
-python -m fluxer_patch_bridge.cli apply --root "C:/Users/Admin/AppData/Local/fluxer_desktop/current" --manifest patches/minimal-manifest.json
-```
-
-### Requirements
-
-- Fluxer version: `2026.1213.22759` or compatible
-- Patch Bridge version: `0.5.32`
