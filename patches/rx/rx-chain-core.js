@@ -528,12 +528,14 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
 
   function zero(n) { var a = new Float32Array(n); return a; }
   function copyF32(v) { return Float32Array.from(v && v.data ? v.data : v); }
-  function concatInto(dst, src) { if (!dst) return src; var r = new Float32Array(dst.length + src.length); r.set(dst); r.set(src, dst.length); return r; }
+  function concatInto(dst, src) { if (!dst) return Float32Array.from(src); var r = new Float32Array(dst.length + src.length); r.set(dst); r.set(src, dst.length); return r; }
 
   // -------- 48k -> 16k decimator (streaming form of resample3(x, false)) --------
-  function Down3() { this.ring = new Float32Array(1024); this.nin = 0; this.next = 0; }
+  // The output is accumulated in a reusable buffer and returned as a view, so a block costs no
+  // allocation (the view is consumed before the next push, which is the only way it is used).
+  function Down3() { this.ring = new Float32Array(1024); this.nin = 0; this.next = 0; this.out = new Float32Array(2048); }
   Down3.prototype.push = function (x) {
-    var out = [];
+    var out = this.out, olen = 0;
     for (var i = 0; i < x.length; i++) {
       this.ring[this.nin & 1023] = x[i];
       this.nin++;
@@ -547,17 +549,19 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
           var w = RESWIN[k + RES_HALF] * (0.95 / 3) * sinc;
           acc += this.ring[idx & 1023] * w; wsum += w;
         }
-        out.push(wsum !== 0 ? acc / wsum : 0);
+        if (olen === out.length) { var bigger = new Float32Array(out.length * 2); bigger.set(out); out = this.out = bigger; }
+        out[olen++] = wsum !== 0 ? acc / wsum : 0;
         this.next++;
       }
     }
-    return Float32Array.from(out);
+    this.out = out;
+    return Float32Array.from(out.subarray(0, olen));
   };
 
   // -------- 16k -> 48k interpolator (streaming form of resample3(x, true)) --------
-  function Up3() { this.ring = new Float32Array(1024); this.nin = 0; this.next = 0; }
+  function Up3() { this.ring = new Float32Array(1024); this.nin = 0; this.next = 0; this.out = new Float32Array(8192); }
   Up3.prototype.push = function (x) {
-    var out = [];
+    var out = this.out, olen = 0;
     for (var i = 0; i < x.length; i++) {
       this.ring[this.nin & 1023] = x[i];
       this.nin++;
@@ -571,11 +575,13 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
           var w = RESWIN[k + RES_HALF] * 0.95 * sinc;
           acc += this.ring[idx & 1023] * w; wsum += w;
         }
-        out.push(wsum !== 0 ? acc / wsum : 0);
+        if (olen === out.length) { var bigger = new Float32Array(out.length * 2); bigger.set(out); out = this.out = bigger; }
+        out[olen++] = wsum !== 0 ? acc / wsum : 0;
         this.next++;
       }
     }
-    return Float32Array.from(out);
+    this.out = out;
+    return Float32Array.from(out.subarray(0, olen));
   };
 
   // -------- DFN model wrapper (DeepFilterNet3, 48k, 512-sample frames) --------
@@ -595,7 +601,7 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
   ];
 
   function DfnModel(ort, session, states) {
-    this.ort = ort; this.s = session; this.states = {};
+    this.ort = ort; this.s = session; this.states = {}; this.enhanced = new Float32Array(512);
     for (var i = 0; i < DFN_STATES.length; i++) {
       var name = DFN_STATES[i][0], shape = DFN_STATES[i][1];
       var cnt = shape.reduce(function (a, b) { return a * b; }, 1);
@@ -604,17 +610,21 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     }
   }
   DfnModel.prototype.process = async function (frame) {
-    var feeds = { input_frame: new this.ort.Tensor('float32', Float32Array.from(frame), [512]) };
+    // `frame` is this chain's persistent dfnBuf; ORT holds the reference and the chain cannot
+    // overwrite it until this promise settles, so the per-frame copy is unnecessary.
+    var feeds = { input_frame: new this.ort.Tensor('float32', frame, [512]) };
     for (var i = 0; i < DFN_STATES.length; i++) {
       feeds[DFN_STATES[i][0]] = new this.ort.Tensor('float32', this.states[DFN_STATES[i][0]], DFN_STATES[i][1]);
     }
     var out = await this.s.run(feeds);
-    var enhanced = copyF32(out.enhanced_audio_frame);
+    var en = out.enhanced_audio_frame;
+    this.enhanced.set(en.data || en);
     for (var k = 0; k < DFN_STATES.length; k++) {
       var n = DFN_STATES[k][0];
-      this.states[n] = copyF32(out['new_' + n]);
+      var v = out['new_' + n];
+      this.states[n].set(v.data || v);
     }
-    return enhanced;
+    return this.enhanced;
   };
 
   // -------- GTCRN streaming STFT (causal framing: frame t = last 512 samples, hop 256) --------
@@ -740,9 +750,14 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     this.up = new Up3();
     this.dfnBuf = new Float32Array(NFFT);
     this.dfnFill = 0;
-    this.outq = new Float32Array(0);
-    this.outHead = 0;
-    this.stats = { underruns: 0, produced: 0, returned: 0 };
+    // Bounded jitter ring: a fixed-capacity circular buffer instead of a growable array that was
+    // reallocated and re-copied on every block. Under overload the oldest samples are dropped
+    // (counted in stats.overflow) so the backlog can never exceed qcap; normal load drops 0.
+    this.qcap = Math.max(2048, (opts && opts.queueSamples) || 48000);
+    this.qbuf = new Float32Array(this.qcap);
+    this.qHead = 0; this.qTail = 0; this.qCount = 0;
+    this.overflow = 0;
+    this.stats = { underruns: 0, produced: 0, returned: 0, overflow: 0 };
   }
   StreamChain.prototype.setStages = function (st) {
     if (!st) return;
@@ -755,20 +770,50 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     cur.dfn = nd; cur.gtcrn = ng; cur.dtln = nt;
     if (changed) { this.down = new Down3(); this.up = new Up3(); }
   };
-  StreamChain.prototype._emit = function (a) {
+  // Bounded circular buffer. Drops the oldest samples (counting them) if a block would
+  // exceed qcap; the common case appends in one chunk with no allocation.
+  StreamChain.prototype._append = function (a) {
     if (!a || !a.length) return;
-    var tail = this.outq.length - this.outHead;
-    var q = new Float32Array(tail + a.length);
-    q.set(this.outq.subarray(this.outHead), 0);
-    q.set(a, tail);
-    this.outq = q; this.outHead = 0;
-    this.stats.produced += a.length;
+    var n = a.length, cap = this.qcap, pos = 0;
+    while (pos < n) {
+      if (this.qCount === cap) {
+        this.qHead = (this.qHead + 1) % cap;
+        this.qCount--;
+        this.overflow++;
+        continue;
+      }
+      var chunk = Math.min(cap - this.qCount, n - pos);
+      this.qbuf.set(a.subarray(pos, pos + chunk), this.qTail);
+      this.qTail = (this.qTail + chunk) % cap;
+      this.qCount += chunk;
+      pos += chunk;
+    }
+    this.stats.produced += n;
+  };
+  // Copy the next n samples into a fresh output array (the caller owns it). Pads with zeros and
+  // counts an underrun when the ring does not yet hold n samples (pipeline warm-up).
+  StreamChain.prototype._pull = function (n) {
+    var out = new Float32Array(n);
+    var got = Math.min(n, this.qCount);
+    if (got > 0) {
+      var cap = this.qcap, head = this.qHead, tail = this.qTail, done = 0;
+      while (done < got) {
+        var chunk = tail > head ? Math.min(got - done, tail - head) : Math.min(got - done, cap - head);
+        out.set(this.qbuf.subarray(head, head + chunk), done);
+        head = (head + chunk) % cap;
+        done += chunk;
+      }
+      this.qHead = head;
+      this.qCount -= got;
+    }
+    if (got < n) { out.fill(got, n); this.stats.underruns++; }
+    return out;
   };
   StreamChain.prototype._dfnFrame = async function () {
     var st = this.stages;
-    var frame = st.dfn ? await this.dfn.process(this.dfnBuf) : Float32Array.from(this.dfnBuf);
+    var frame = st.dfn ? await this.dfn.process(this.dfnBuf) : this.dfnBuf;
     this.dfnFill = 0;
-    if (!st.gtcrn && !st.dtln) { this._emit(frame); return; }  // 48k passthrough, no resamplers
+    if (!st.gtcrn && !st.dtln) { this._append(frame); return; }  // 48k passthrough, no resamplers
     var d = this.down.push(frame);
     if (!d.length) return;
     var g = st.gtcrn ? await this.gtc.push(d) : d;
@@ -776,7 +821,7 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
     var t = st.dtln ? await this.dtln.push(g) : g;
     if (!t || !t.length) return;
     var u = this.up.push(t);
-    this._emit(u);
+    this._append(u);
   };
   // Feed 48 kHz samples; returns exactly block48.length output samples (zeros while warming up).
   StreamChain.prototype.push = async function (block48) {
@@ -785,19 +830,11 @@ FFT.prototype._singleRealTransform4 = function _singleRealTransform4(outOff,
       this.dfnBuf[this.dfnFill++] = block48[i];
       if (this.dfnFill === NFFT) await this._dfnFrame();
     }
-    var avail = this.outq.length - this.outHead;
-    var take = Math.min(n, avail);
-    var out = new Float32Array(n);
-    if (take > 0) {
-      out.set(this.outq.subarray(this.outHead, this.outHead + take), 0);
-      this.outHead += take;
-    }
-    if (take < n) this.stats.underruns++;   // pipeline still warming (expected only at start)
-    if (this.outHead > 8192) { this.outq = this.outq.slice(this.outHead); this.outHead = 0; }
+    var out = this._pull(n);
     this.stats.returned += n;
     return out;
   };
-  StreamChain.prototype.backlog = function () { return this.outq.length - this.outHead; };
+  StreamChain.prototype.backlog = function () { return this.qCount; };
 
   globalThis.RxChainCore = {
     StreamChain: StreamChain,

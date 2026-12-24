@@ -193,7 +193,9 @@ async function runBlock(d, port) {
     chains.set(d.id, ent);
   }
   ent.ch.setStages(st);
-  var x = new Float32Array(d.buf);
+    // The worklet transfers the input ArrayBuffer (zero-copy wrap) and may send a Float32Array on
+    // the legacy path; only allocate when the message is not already a Float32Array.
+    var x = d.buf instanceof Float32Array ? d.buf : new Float32Array(d.buf);
   var t0 = performance.now();
   var y = await ent.ch.push(x);
   var ms = performance.now() - t0;
