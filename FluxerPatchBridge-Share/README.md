@@ -139,6 +139,7 @@ models that process every stream in sequence:
 
 ### Busy calls and 30-player rooms (0.5.27)
 
+- 0.5.37 developer tooling: `python -m fluxer_patch_bridge.dev` (inspect / anchors / repin / test / build / verify-zip / roundtrip), AGENTS.md + docs/ENGINE.md + docs/PATCHES.md, pyproject version synced with README.bat, stale node harnesses fixed. No manifest or runtime engine change.
 - 0.5.36 fixes the neural voice chain ("chain unavailable" -> RNNoise fallback) on Fluxer 2026.1230.214704: when Fluxer serves the bundled renderer the engine skipped the plain `.onnx`/`.wasm` files the worker fetches after stripping `.z` (so `/assets/rx-ort-wasm.wasm` 404'd); apply now writes them, repairs an already-patched 0.5.35 install (6 files) and check names a missing companion.
 - 0.5.35 compatibility for Fluxer build 2026.1230.214704: re-pins all 62 patches (bundled renderer + main app.asar chain, now on chunk-CUWPZS3Y.js), adds the HDR screen-share colour fix as an opt-in switch (create `hdr-stream-fix.enabled` next to Fluxer.exe to start Fluxer with its own `--force-color-profile=srgb`; nothing changes by default, delete the file to turn it off), and lets the manifest validator accept regex replacements.
 - 0.5.34 fixes the 0.5.33 unclickable UI: the hide rule added by `quiet-ui-oled-notifications` used substring selectors (`[class*=modal]`, `[class*=popup]`, `[role=alert]`) that also matched the full-screen modal layer and every dropdown, so a click opened an invisible window, settings pane or error message and the app looked dead. `quiet-ui-oled-clickable-fix` narrows the rule to toasts and `[data-notification]` only; the pure-black OLED backgrounds and toast hiding stay, and settings, quick-switcher, menus and form errors are visible again.
@@ -377,6 +378,19 @@ one packed JS file whose content matches the replacements.
 
 ## Development
 
+Developer tooling lives in `python -m fluxer_patch_bridge.dev` (works in the repo checkout
+and in an extracted share folder):
+
 ```text
-python -m unittest discover -s tests -v
+python -m fluxer_patch_bridge.dev inspect           # manifest summary + structural checks
+python -m fluxer_patch_bridge.dev anchors           # per-patch health vs renderer tree + app.asar
+python -m fluxer_patch_bridge.dev repin [--write]   # re-pin replace chains after a Fluxer update
+python -m fluxer_patch_bridge.dev test              # pytest + every tests/*.cjs harness
+python -m fluxer_patch_bridge.dev roundtrip         # check/apply/check/rollback on a COPY of an install
+python -m fluxer_patch_bridge.dev sync-share [--write]
+python -m fluxer_patch_bridge.dev build --version <ver>
+python -m fluxer_patch_bridge.dev verify-zip FluxerPatchBridge-<ver>.zip
 ```
+
+Contributor and AI-agent guide: `AGENTS.md` (workflows, golden rules, code map),
+`docs/ENGINE.md` (how apply/rollback works) and `docs/PATCHES.md` (manifest schema and chains).

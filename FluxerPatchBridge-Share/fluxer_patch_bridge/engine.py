@@ -9,7 +9,7 @@ from typing import Any
 
 from .asar import Archive, replace_in_archive
 from .models import Patch
-from .replacements import APPLIED, READY, apply_change, change_state, replacement_problem
+from .replacements import APPLIED, READY, apply_change, change_state, is_regex, replacement_problem
 
 # Developer flags: GPU selection (iGPU / hardware GPU) and video encoding/decoding.
 # They take effect in the generated launcher .bat files: the matching Chromium
@@ -613,6 +613,74 @@ def _restore_transactions(root: Path, transactions: list[dict[str, Any]]) -> Non
             _sync_module_installed_files(module_dir, entry["rels"])
 
 
+_SIGNATURE_TEXT_CACHE: dict[tuple[str, int, int], str] = {}
+_SIGNATURE_TEXT_CACHE_CHARS = 0
+# One scan of a current Fluxer renderer assets directory is ~100 MB of text;
+# keep the limit well above that or the cache clears and thrash-rereads.
+_SIGNATURE_TEXT_CACHE_LIMIT = 512_000_000  # characters kept between signature scans
+
+
+def _signature_text(path: Path) -> str:
+    """Read *path* as text, reusing the copy kept for signature scans.
+
+    A renderer update renames every hashed chunk, so a stale manifest makes
+    ``_locate_by_signature`` read the whole assets directory once per patch.
+    Caching on ``(path, mtime_ns, size)`` keeps that linear in the directory
+    size per run while staying correct when a file is rewritten mid-run.
+    """
+    global _SIGNATURE_TEXT_CACHE_CHARS
+    try:
+        st = path.stat()
+    except OSError:
+        return ""
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    cached = _SIGNATURE_TEXT_CACHE.get(key)
+    if cached is not None:
+        return cached
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    if _SIGNATURE_TEXT_CACHE_CHARS + len(text) > _SIGNATURE_TEXT_CACHE_LIMIT:
+        _SIGNATURE_TEXT_CACHE.clear()
+        _SIGNATURE_TEXT_CACHE_CHARS = 0
+    _SIGNATURE_TEXT_CACHE[key] = text
+    _SIGNATURE_TEXT_CACHE_CHARS += len(text)
+    return text
+
+
+_SIGNATURE_DIR_CACHE: dict[str, tuple[int, tuple[Path, ...]]] = {}
+_SIGNATURE_HIT_CACHE: dict[tuple[str, str], Path | None] = {}
+
+
+def clear_signature_cache() -> None:
+    """Drop the signature-scan caches (tests and long-lived callers)."""
+    global _SIGNATURE_TEXT_CACHE_CHARS
+    _SIGNATURE_TEXT_CACHE.clear()
+    _SIGNATURE_TEXT_CACHE_CHARS = 0
+    _SIGNATURE_DIR_CACHE.clear()
+    _SIGNATURE_HIT_CACHE.clear()
+
+
+def _signature_candidates(scope: Path) -> tuple[Path, ...]:
+    """Text files in *scope*, listed once per directory change."""
+    key = str(scope)
+    try:
+        stamp = scope.stat().st_mtime_ns
+    except OSError:
+        return ()
+    cached = _SIGNATURE_DIR_CACHE.get(key)
+    if cached is not None and cached[0] == stamp:
+        return cached[1]
+    files = tuple(
+        candidate
+        for candidate in sorted(scope.rglob("*"))
+        if candidate.is_file() and candidate.suffix.lower() in _SIGNATURE_TEXT_SUFFIXES
+    )
+    _SIGNATURE_DIR_CACHE[key] = (stamp, files)
+    return files
+
+
 def _locate_by_signature(module_dir: Path, rel: str, signature: str) -> Path | None:
     """Find the one file in the module that contains ``signature``.
 
@@ -622,23 +690,30 @@ def _locate_by_signature(module_dir: Path, rel: str, signature: str) -> Path | N
     searched in the directory of the pinned relative path (falling back to the
     whole module); exactly one match resolves the new file name, zero or
     several return None.
+
+    Results are memoised: a check resolves each chain member through several
+    rounds, and a renderer update makes every pin stale at once, so without the
+    memo the whole assets directory is walked and scanned dozens of times.
     """
     scope = (module_dir / rel).parent
     if not scope.is_dir():
         scope = module_dir
+    key = (str(scope), signature)
+    if key in _SIGNATURE_HIT_CACHE:
+        return _SIGNATURE_HIT_CACHE[key]
     hits: list[Path] = []
-    for candidate in sorted(scope.rglob("*")):
-        if not candidate.is_file() or candidate.suffix.lower() not in _SIGNATURE_TEXT_SUFFIXES:
+    result: Path | None = None
+    for candidate in _signature_candidates(scope):
+        if len(signature) > candidate.stat().st_size:
             continue
-        try:
-            text = candidate.read_text(encoding="utf-8", errors="replace")
-        except OSError:
-            continue
-        if signature in text:
+        if signature in _signature_text(candidate):
             hits.append(candidate)
             if len(hits) > 1:
-                return None
-    return hits[0] if hits else None
+                break
+    else:
+        result = hits[0] if hits else None
+    _SIGNATURE_HIT_CACHE[key] = result
+    return result
 
 
 def _resolve_patch_file(root: Path, patch, modules_root: Path | None = None) -> tuple[Path, dict[str, Any] | None, bool]:
@@ -679,27 +754,22 @@ def _resolve_patch_file(root: Path, patch, modules_root: Path | None = None) -> 
     return target, module, remapped
 
 
-def _simulate_chain(content: str, chain: list) -> dict[str, str]:
-    """Walk a target's patch chain over its current content.
+def _memory_profile_covers(patch, chain: list, content: str) -> bool:
+    # The final memory profile rewrites --expose-gc, hiding the earlier
+    # chain markers. Do not inject a second startup block on reapply.
+    return patch.id in ('main-gc-expose-gc', 'main-gc-log-forward', 'main-startup-profile') and any(
+        item.id == 'main-memory-minimize' and item.replacements
+        and item.replacements[0]['new'] in content for item in chain
+    )
 
-    Hash pins cannot order a chain whose pre-states were pinned against a
-    different Fluxer build, so ordering falls back to manifest order and
-    validation to the replacement text itself. Each patch is verdicted as
-    ``ready`` (its old text matches and applying it gives the next state),
-    ``applied`` (its new text is already there), ``partial`` (some of its
-    replacements are applied, some still match) or ``missing`` (this build
-    changed the code the patch edits).
-    """
+
+def _walk_chain(content: str, chain: list) -> dict[str, str]:
+    """Forward-walk the chain over *content* (see ``_simulate_chain``)."""
     verdicts: dict[str, str] = {}
     for patch in chain:
         if not patch.enabled or not patch.replacements:
             continue
-        # The final memory profile rewrites --expose-gc, hiding the earlier
-        # chain markers. Do not inject a second startup block on reapply.
-        if patch.id in ('main-gc-expose-gc', 'main-gc-log-forward', 'main-startup-profile') and any(
-            item.id == 'main-memory-minimize' and item.replacements
-            and item.replacements[0]['new'] in content for item in chain
-        ):
+        if _memory_profile_covers(patch, chain, content):
             verdicts[patch.id] = 'applied'
             continue
         states = [change_state(content, change) for change in patch.replacements]
@@ -714,6 +784,64 @@ def _simulate_chain(content: str, chain: list) -> dict[str, str]:
         else:
             verdicts[patch.id] = "missing"
     return verdicts
+
+
+def _undo_literal_member(text: str, patch) -> str | None:
+    """Undo one chain member's literal replacements in ``text``.
+
+    Returns None when the member cannot be reversed (a regex, a deletion with
+    an empty ``new``) or when its ``new`` text is not in ``text`` (the member
+    is not applied there).
+    """
+    candidate = text
+    for change in reversed(patch.replacements):
+        old, new = change.get("old"), change.get("new")
+        if is_regex(change) or not isinstance(old, str) or not isinstance(new, str) or new == "":
+            return None
+        if new not in candidate:
+            return None
+        candidate = candidate.replace(new, old, 1)
+    return candidate
+
+
+def _simulate_chain(content: str, chain: list) -> dict[str, str]:
+    """Walk a target's patch chain over its current content.
+
+    Hash pins cannot order a chain whose pre-states were pinned against a
+    different Fluxer build, so ordering falls back to manifest order and
+    validation to the replacement text itself. Each patch is verdicted as
+    ``ready`` (its old text matches and applying it gives the next state),
+    ``applied`` (its new text is already there), ``partial`` (some of its
+    replacements are applied, some still match) or ``missing`` (this build
+    changed the code the patch edits).
+
+    Chain members rewrite each other's text, so on an already-patched file a
+    later member's ``new`` hides an earlier member's ``new`` and the forward
+    walk would call that earlier member ``missing``. When the walk reports a
+    missing member, applied members are undone from the chain's end (literal
+    replacements only) and the remaining head is walked again; an undone
+    suffix is ``applied``.
+    """
+    active = [patch for patch in chain if patch.enabled and patch.replacements]
+    verdicts = _walk_chain(content, active)
+    if not any(verdict == "missing" for verdict in verdicts.values()):
+        return verdicts
+    head_text = content
+    next_index = len(active)
+    for index in range(len(active) - 1, -1, -1):
+        undone = _undo_literal_member(head_text, active[index])
+        if undone is None:
+            break
+        head_text = undone
+        next_index = index
+    if next_index == len(active):
+        return verdicts
+    if next_index == 0:
+        return {patch.id: "applied" for patch in active}
+    result = _simulate_chain(head_text, active[:next_index])
+    for patch in active[next_index:]:
+        result[patch.id] = "applied"
+    return result
 
 
 _ASAR_TEXT_SUFFIXES = (".js", ".cjs", ".mjs")

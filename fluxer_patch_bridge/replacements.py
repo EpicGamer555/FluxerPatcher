@@ -17,6 +17,7 @@ the match, so the replacement keeps whatever identifier the build used.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 from typing import Any
 
 REF_RE = re.compile(r"\{\{(\d+)\}\}")
@@ -32,8 +33,13 @@ def is_regex(change: dict[str, Any]) -> bool:
     return change.get("old_regex") is not None
 
 
+@lru_cache(maxsize=256)
+def _compile_pattern(source: str) -> re.Pattern[str]:
+    return re.compile(source)
+
+
 def _compiled(change: dict[str, Any]) -> re.Pattern[str]:
-    return re.compile(str(change["old_regex"]))
+    return _compile_pattern(str(change["old_regex"]))
 
 
 def _expand(template: str, match: re.Match) -> str:
@@ -72,18 +78,42 @@ def apply_change(text: str, change: dict[str, Any]) -> str:
     return text.replace(str(change.get("old", "")), str(new))
 
 
+def _template_count(text: str, parts: list[str]) -> int:
+    """Count ``parts[0] ... parts[1] ...`` in order (greedy-free, like ``.*?``).
+
+    Plain ``str.find`` instead of a ``.*?`` DOTALL regex: on multi-megabyte
+    renderer chunks the regex engine is ~100x slower for the same answer.
+    """
+    parts = [part for part in parts if part]
+    if not parts:
+        return 0
+    first, rest = parts[0], parts[1:]
+    count = 0
+    pos = 0
+    while True:
+        start = text.find(first, pos)
+        if start < 0:
+            return count
+        cursor = start + len(first)
+        for part in rest:
+            found = text.find(part, cursor)
+            if found < 0:
+                # A later ``first`` starts even further right, so nothing after
+                # this point can complete either.
+                return count
+            cursor = found + len(part)
+        count += 1
+        pos = cursor
+
+
 def new_text_count(text: str, change: dict[str, Any]) -> int:
     """Number of places the replacement's ``new`` text appears in ``text``."""
     new = change.get("new")
     if not isinstance(new, str) or new == "":
         return 0
-    if not is_regex(change) and "{{" not in new:
+    if "{{" not in new:
         return text.count(new)
-    literal_parts = REF_RE.split(new)[0::2]
-    pattern = ".*?".join(re.escape(part) for part in literal_parts if part != "")
-    if not pattern:
-        return 0
-    return sum(1 for _ in re.finditer(pattern, text, re.DOTALL))
+    return _template_count(text, REF_RE.split(new)[0::2])
 
 
 def new_text_present(text: str, change: dict[str, Any]) -> bool:
