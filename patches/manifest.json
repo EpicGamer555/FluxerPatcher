@@ -522,7 +522,13 @@
         "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
         "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
         "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "13f9f493ceb70d79ed36bb5543ab2535da41ff112683df50e74eba4198a71598",
+        "f66d2254ca0ffd94b0fbf6860cf6452141635b99e7c6a405aeb9a6263af82f62",
+        "189b56b04d8ad34609e4d4d08bfb45e7039b8770e2de0eb3057e9103cf886d3c",
+        "f1664303d5fbba4016cc91c2782d2cf86fbb272dfe9bb9e3daaf953f163a6b3f",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ],
       "compatible": {
         "min": "2026.1213.22759",
@@ -644,7 +650,9 @@
         "ad990b605163fbc426342c2594b058e03d3b0e45c55d8ca1aaf50233b6856b58",
         "5fbeb3f9b2effcc795f93c5d72856ef1f4ff69db1e0186aa3881a6129fd1b26b",
         "40ad7c5db14d51ca99368826f0c896609affb1a4cb513f5f1378dbcc0ab184f4",
-        "cbd13194f6e09cc184bc3cb1b89b2d5440f92c9059bcf5d3bbec90754535f5f1"
+        "cbd13194f6e09cc184bc3cb1b89b2d5440f92c9059bcf5d3bbec90754535f5f1",
+        "7f315cac92dcbd3b4f1c787ae38f4b231ffc657744443e9db870ead4ec1780e9",
+        "68908db79bae75daf9f658b1fbd30a46a5566f954d23cf2512202d06f5a13a19"
       ],
       "signature": "stereoMicrophonePrefV1=null;voiceProcessingMode=\"voice\";voiceProcessingModeByDev"
     },
@@ -1672,7 +1680,12 @@
         "ec737ea701b7fe6f1b77fa57e4d04c9fa5eb891f4a925f205f18ce594d63b1a1",
         "ff1440b25e886fe3dfbcdcd3cd57cc589345c51be2531c5899b63b71d02834ff",
         "b3080230d5615ab7e1209bf8711cced9c03290bdd5f9ebd4c59903014689b211",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "f66d2254ca0ffd94b0fbf6860cf6452141635b99e7c6a405aeb9a6263af82f62",
+        "189b56b04d8ad34609e4d4d08bfb45e7039b8770e2de0eb3057e9103cf886d3c",
+        "f1664303d5fbba4016cc91c2782d2cf86fbb272dfe9bb9e3daaf953f163a6b3f",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ],
       "compatible": {
         "min": "2026.1213.22759",
@@ -1710,7 +1723,11 @@
         "e14a0a220b1a882b6ad49c10a1e959af33c326998f2cb8684a56d575c488f3f3",
         "ef3e962d15950f89681e6c2d60562bfc29c1774c68640396dd428f6bbc42b388",
         "885a768bcede10b2245073feb409a4a1fdee825b9420b83bbcba1bb32471c2e5",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "189b56b04d8ad34609e4d4d08bfb45e7039b8770e2de0eb3057e9103cf886d3c",
+        "f1664303d5fbba4016cc91c2782d2cf86fbb272dfe9bb9e3daaf953f163a6b3f",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ]
     },
     {
@@ -1745,7 +1762,10 @@
         "e14a0a220b1a882b6ad49c10a1e959af33c326998f2cb8684a56d575c488f3f3",
         "ef3e962d15950f89681e6c2d60562bfc29c1774c68640396dd428f6bbc42b388",
         "885a768bcede10b2245073feb409a4a1fdee825b9420b83bbcba1bb32471c2e5",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "f1664303d5fbba4016cc91c2782d2cf86fbb272dfe9bb9e3daaf953f163a6b3f",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ]
     },
     {
@@ -1772,7 +1792,8 @@
         "0c34ec9b3611e567471b54a527705afd3e05ca44edd1ce59096d27f55c01e0eb",
         "5fbeb3f9b2effcc795f93c5d72856ef1f4ff69db1e0186aa3881a6129fd1b26b",
         "aa8589030230ce4259c3da564c29ecbded8123ba75deb14c0ddd1bdf17063edd",
-        "cbd13194f6e09cc184bc3cb1b89b2d5440f92c9059bcf5d3bbec90754535f5f1"
+        "cbd13194f6e09cc184bc3cb1b89b2d5440f92c9059bcf5d3bbec90754535f5f1",
+        "68908db79bae75daf9f658b1fbd30a46a5566f954d23cf2512202d06f5a13a19"
       ],
       "sha256_alt": [
         "346b34906ffdaad12d0207ec8c198d2d971fa2a2e61f0de5131ec3ae99f25971",
@@ -1806,9 +1827,39 @@
       },
       "post_sha256_alt": [
         "f5b82ccca9237c1be73c635d06b2b53d04665d69614adc6c86e61db865a4291a",
-        "5fbeb3f9b2effcc795f93c5d72856ef1f4ff69db1e0186aa3881a6129fd1b26b"
+        "5fbeb3f9b2effcc795f93c5d72856ef1f4ff69db1e0186aa3881a6129fd1b26b",
+        "68908db79bae75daf9f658b1fbd30a46a5566f954d23cf2512202d06f5a13a19"
       ],
       "signature": "contentHint:v,degradationPreference:A({context:e.context"
+    },
+    {
+      "id": "renderer-hdr-stream-tonemap",
+      "source": "fluxer-adapter",
+      "description": "Opt-in exposure, gamma and highlight trim for the published screen video track. Publish raw audio/video first, then use SDK processor replacement with raw fallback.",
+      "enabled": true,
+      "kind": "replace",
+      "target": "@module:fluxer_renderer/assets/8aff0f9dc39ac171.js",
+      "replacements": [
+        {
+          "old": "bH:async function(e={}){let t,n,i;if(void 0===navigator.mediaDevices.getDisplayMedia)",
+          "new": "bH:async function(e={}){let t,n,i;/* FluxerPatchBridge · hdr-stream-fix · renderer HDR->SDR tone-map for screen share.\n *\n * Wraps the screen-share VideoTrack (published LocalVideoTrack) with an\n * HDR-to-SDR tone-map pipeline:\n *    MediaStreamTrackProcessor -> WebGL2 shader (sRGB->linear, exposure gain, soft\n *    highlight shoulder, gamma trim, linear->sRGB) -> VideoTrackGenerator track.\n * The processed track is installed through LocalVideoTrack.setProcessor(), so Fluxer\n * swaps it into the preview, the sender (replaceTrack) and mute handling itself and\n * restores the raw track on stop.\n *\n * Opt-in gate: only runs when window.electron.hdrStreamFix.enabled === true (written by the\n * preload bridge from main, which reads the marker file hdr-stream-fix.enabled next to\n * Fluxer.exe). Publish raw first; on processing failure, request the original track back.\n * Trims are user adjustable in the floating panel (persisted in localStorage).\n *\n * Debug API: window.__fluxerHdrTm { attach, info, configure, toneMapRGB, pipelines }\n */\n(function () {\n  \"use strict\";\n  var W = typeof window !== \"undefined\" ? window : globalThis;\n  if (W.__fluxerHdrTm) return;\n\n  var VERSION = 1;\n  var STORE_KEY = \"fluxer.hdr-stream-fix\";\n  var DEFAULTS = { exposure: 0, gamma: 1, knee: 0.75 };\n  var RANGE = { exposure: [-3, 3], gamma: [0.4, 2.5], knee: [0.4, 1] };\n  var STALL_MS = 2500;\n\n  function log() {\n    try {\n      var a = [\"[FluxerHdrTm]\"].concat(Array.prototype.slice.call(arguments));\n      console.info.apply(console, a);\n    } catch (e) {}\n  }\n  function warn() {\n    try {\n      var a = [\"[FluxerHdrTm]\"].concat(Array.prototype.slice.call(arguments));\n      console.warn.apply(console, a);\n    } catch (e) {}\n  }\n  function clamp(v, a, b) { return v < a ? a : v > b ? b : v; }\n  function num(v, d, lo, hi) { v = +v; return isFinite(v) ? clamp(v, lo, hi) : d; }\n\n  function sanitize(s) {\n    s = s && typeof s === \"object\" ? s : {};\n    return {\n      exposure: Math.round(num(s.exposure, DEFAULTS.exposure, RANGE.exposure[0], RANGE.exposure[1]) * 20) / 20,\n      gamma: Math.round(num(s.gamma, DEFAULTS.gamma, RANGE.gamma[0], RANGE.gamma[1]) * 100) / 100,\n      knee: Math.round(num(s.knee, DEFAULTS.knee, RANGE.knee[0], RANGE.knee[1]) * 100) / 100\n    };\n  }\n  function loadSettings() {\n    try {\n      var raw = W.localStorage && W.localStorage.getItem(STORE_KEY);\n      if (raw) return sanitize(JSON.parse(raw));\n    } catch (e) {}\n    return sanitize(null);\n  }\n  var settings = loadSettings();\n  var saveTimer = 0;\n  function saveSettings() {\n    try { if (saveTimer) clearTimeout(saveTimer); } catch (e) {}\n    saveTimer = setTimeout(function () {\n      saveTimer = 0;\n      try { W.localStorage && W.localStorage.setItem(STORE_KEY, JSON.stringify(settings)); } catch (e) {}\n    }, 250);\n  }\n\n  /* ---------- reference math (same formula as the shader; used by tests/tools) ---------- */\n  function srgbToLinear(c) { return c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4); }\n  function linearToSrgb(c) { return c <= 0.0031308 ? c * 12.92 : 1.055 * Math.pow(c, 1 / 2.4) - 0.055; }\n\n  /* r,g,b: encoded sRGB in [0,1] -> encoded sRGB in [0,1] */\n  function toneMapRGB(r, g, b, s) {\n    s = sanitize(s || settings);\n    var gain = Math.pow(2, s.exposure), invg = 1 / s.gamma;\n    var lin = [srgbToLinear(clamp(r, 0, 1)) * gain, srgbToLinear(clamp(g, 0, 1)) * gain, srgbToLinear(clamp(b, 0, 1)) * gain];\n    var L = Math.max(lin[0], Math.max(lin[1], lin[2]));\n    if (L > s.knee && s.knee < 0.999) {\n      var t = (L - s.knee) / (1 - s.knee);\n      var k = (s.knee + (1 - s.knee) * (t / (1 + t))) / L;\n      lin[0] *= k; lin[1] *= k; lin[2] *= k;\n    }\n    var out = [0, 0, 0];\n    for (var i = 0; i < 3; i++) out[i] = clamp(linearToSrgb(Math.pow(clamp(lin[i], 0, 1), invg)), 0, 1);\n    return out;\n  }\n\n  /* ---------- WebGL2 tone-map pipeline ---------- */\n  var VERT_SRC = [\n    \"attribute vec2 aPos;\",\n    \"varying vec2 vUv;\",\n    \"void main(){vUv=aPos*0.5+0.5;gl_Position=vec4(aPos,0.0,1.0);}\"\n  ].join(\"\\n\");\n\n  var FRAG_SRC = [\n    \"precision highp float;\",\n    \"varying vec2 vUv;\",\n    \"uniform sampler2D uTex;\",\n    \"uniform float uGain;\",\n    \"uniform float uKnee;\",\n    \"uniform float uInvGamma;\",\n    \"vec3 s2l(vec3 c){vec3 lo=c/12.92;vec3 hi=pow((c+0.055)/1.055,vec3(2.4));return mix(lo,hi,step(vec3(0.04045),c));}\",\n    \"vec3 l2s(vec3 c){vec3 lo=c*12.92;vec3 hi=1.055*pow(max(c,vec3(0.0)),vec3(1.0/2.4))-0.055;return mix(lo,hi,step(vec3(0.0031308),c));}\",\n    \"void main(){\",\n    \"vec3 c=texture2D(uTex,vec2(vUv.x,1.0-vUv.y)).rgb;\",\n    \"vec3 lin=s2l(clamp(c,0.0,1.0))*uGain;\",\n    \"float L=max(lin.r,max(lin.g,lin.b));\",\n    \"if(L>uKnee&&uKnee<0.999){float t=(L-uKnee)/(1.0-uKnee);float m=uKnee+(1.0-uKnee)*(t/(1.0+t));lin*=m/L;}\",\n    \"lin=pow(clamp(lin,0.0,1.0),vec3(uInvGamma));\",\n    \"gl_FragColor=vec4(l2s(lin),1.0);\",\n    \"}\"\n  ].join(\"\\n\");\n\n  function compile(gl, type, src) {\n    var sh = gl.createShader(type);\n    if (!sh) return null;\n    gl.shaderSource(sh, src);\n    gl.compileShader(sh);\n    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {\n      var info = \"\";\n      try { info = gl.getShaderInfoLog(sh) || \"\"; } catch (e) {}\n      warn(\"shader compile failed:\", info);\n      try { gl.deleteShader(sh); } catch (e) {}\n      return null;\n    }\n    return sh;\n  }\n\n  function releasePipeline(gl, track) {\n    try { if (track && track.readyState !== \"ended\") track.stop(); } catch (e) {}\n    try { gl?.getExtension(\"WEBGL_lose_context\")?.loseContext(); } catch (e) {}\n  }\n\n  function buildPipeline() {\n    var Proc = W.MediaStreamTrackProcessor;\n    var Gen = W.MediaStreamTrackGenerator || W.VideoTrackGenerator;\n    if (typeof Proc !== \"function\" || typeof Gen !== \"function\" || typeof W.OffscreenCanvas !== \"function\") return null;\n    var gen = null, outTrack = null;\n    try {\n      if (W.MediaStreamTrackGenerator) {\n        gen = new W.MediaStreamTrackGenerator({ kind: \"video\" });\n        outTrack = gen;\n      } else {\n        gen = new W.VideoTrackGenerator();\n        outTrack = gen.track;\n      }\n    } catch (e) { warn(\"generator unavailable:\", e && e.message || e); return null; }\n    var ready = false;\n    try {\n      if (!gen || !gen.writable || !outTrack) return null;\n\n      var canvas = null, gl = null;\n      try {\n        canvas = new W.OffscreenCanvas(2, 2);\n        gl = canvas.getContext(\"webgl2\", {\n          alpha: false, antialias: false, depth: false, stencil: false,\n          premultipliedAlpha: false, preserveDrawingBuffer: true, powerPreference: \"high-performance\"\n        });\n      } catch (e) { gl = null; }\n      if (!gl) { warn(\"webgl2 unavailable\"); return null; }\n\n      var vs = compile(gl, gl.VERTEX_SHADER, VERT_SRC), fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC);\n      if (!vs || !fs) return null;\n      var prog = gl.createProgram();\n      if (!prog) return null;\n      gl.attachShader(prog, vs); gl.attachShader(prog, fs);\n      gl.bindAttribLocation(prog, 0, \"aPos\");\n      gl.linkProgram(prog);\n      try { gl.deleteShader(vs); gl.deleteShader(fs); } catch (e) {}\n      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {\n        try { warn(\"program link failed:\", gl.getProgramInfoLog(prog)); } catch (e) {}\n        try { gl.deleteProgram(prog); } catch (e) {}\n        return null;\n      }\n      var buf = gl.createBuffer();\n      gl.bindBuffer(gl.ARRAY_BUFFER, buf);\n      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);\n      gl.enableVertexAttribArray(0);\n      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);\n      var tex = gl.createTexture();\n      gl.bindTexture(gl.TEXTURE_2D, tex);\n      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);\n      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);\n      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);\n      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);\n      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);\n      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);\n      gl.useProgram(prog);\n      gl.uniform1i(gl.getUniformLocation(prog, \"uTex\"), 0);\n      if (!tex || !buf || gl.getError() !== gl.NO_ERROR) return null;\n      var result = {\n        gen: gen, outTrack: outTrack, canvas: canvas, gl: gl, prog: prog, tex: tex, buf: buf,\n        uGain: gl.getUniformLocation(prog, \"uGain\"),\n        uKnee: gl.getUniformLocation(prog, \"uKnee\"),\n        uInvGamma: gl.getUniformLocation(prog, \"uInvGamma\"),\n        width: 0, height: 0\n      };\n      ready = true;\n      return result;\n    } finally {\n      if (!ready) releasePipeline(gl, outTrack);\n    }\n  }\n\n  function applyUniforms(p, s) {\n    var gl = p.gl;\n    gl.useProgram(p.prog);\n    gl.uniform1f(p.uGain, Math.pow(2, s.exposure));\n    gl.uniform1f(p.uKnee, s.knee);\n    gl.uniform1f(p.uInvGamma, 1 / s.gamma);\n  }\n\n  function renderFrame(p, frame) {\n    var gl = p.gl;\n    var w = frame.displayWidth || frame.codedWidth || 0, h = frame.displayHeight || frame.codedHeight || 0;\n    if (!w || !h) return null;\n    if (p.width !== w || p.height !== h) {\n      p.width = w; p.height = h;\n      p.canvas.width = w; p.canvas.height = h;\n    }\n    gl.viewport(0, 0, w, h);\n    gl.activeTexture(gl.TEXTURE0);\n    gl.bindTexture(gl.TEXTURE_2D, p.tex);\n    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, frame);\n    applyUniforms(p, settings);\n    gl.drawArrays(gl.TRIANGLES, 0, 3);\n    if (gl.isContextLost() || gl.getError() !== gl.NO_ERROR) throw new Error(\"WebGL draw failed\");\n    var init = { timestamp: frame.timestamp, alpha: \"discard\" };\n    if (typeof frame.duration === \"number\") init.duration = frame.duration;\n    if (frame.rotation) init.rotation = frame.rotation;\n    try {\n      return new W.VideoFrame(p.canvas, init);\n    } catch (e) {\n      try { return new W.VideoFrame(p.canvas, { timestamp: frame.timestamp }); } catch (e2) { return null; }\n    }\n  }\n\n  /* ---------- track processor (Fluxer TrackProcessor interface) ---------- */\n  var pipelines = [];\n\n  function ToneMapProcessor(rawTrack) {\n    this.name = \"hdr-stream-tonemap\";\n    this.processedTrack = undefined;\n    this._raw = rawTrack;\n    this._st = null;\n    this._destroyed = false;\n  }\n\n  ToneMapProcessor.prototype.init = function (ctx) {\n    var self = this;\n    var raw = (ctx && ctx.track) || self._raw;\n    if (!raw || raw.readyState === \"ended\") return Promise.reject(new Error(\"hdr-tonemap: no source track\"));\n    var p = buildPipeline();\n    if (!p) return Promise.reject(new Error(\"hdr-tonemap: pipeline unavailable\"));\n    var st = {\n      proc: self, p: p, raw: raw, localTrack: ctx && ctx.localTrack,\n      reader: null, writer: null, framesIn: 0, framesOut: 0, errors: 0,\n      fps: 0, lastFpsAt: 0, lastFpsCount: 0, startedAt: Date.now(),\n      stallTimer: 0, closed: false, lastError: \"\"\n    };\n    self._st = st;\n    self.processedTrack = p.outTrack;\n    try {\n      p.outTrack.contentHint = raw.contentHint || \"detail\";\n      p.outTrack.enabled = raw.enabled !== false;\n    } catch (e) {}\n\n    var proc, reader, writer;\n    try {\n      proc = new W.MediaStreamTrackProcessor({ track: raw });\n      st.reader = reader = proc.readable.getReader();\n      st.writer = writer = p.gen.writable.getWriter();\n    } catch (e) {\n      self._finish();\n      return Promise.reject(new Error(\"hdr-tonemap: processor setup failed: \" + (e && e.message || e)));\n    }\n    function watchWrite() {\n      st.stallTimer = setTimeout(function () {\n        if (!st.closed) self._fail(\"output stalled for \" + STALL_MS + \" ms\");\n      }, STALL_MS);\n    }\n    st.onEnd = function () { if (!st.closed) self._fail(\"capture ended\"); };\n    st.onLost = function () { if (!st.closed) self._fail(\"WebGL context lost\"); };\n    raw.addEventListener(\"ended\", st.onEnd);\n    p.canvas.addEventListener(\"webglcontextlost\", st.onLost);\n    watchWrite();\n    // A static desktop can go silent. Time out the first frame and blocked writes,\n    // not the wait for the next input frame. Close frames even on rejection.\n    async function pump() {\n      try {\n        while (!st.closed && !st.failing) {\n          var res = await reader.read();\n          if (res.done) { if (!st.closed) st.onEnd(); return; }\n          var frame = res.value, out;\n          try {\n            if (st.closed || st.failing) return;\n            st.framesIn++;\n            out = renderFrame(p, frame);\n          } finally { frame.close(); }\n          if (!out) throw new Error(\"could not create video frame\");\n          try {\n            if (!st.stallTimer) watchWrite();\n            await writer.write(out);\n            st.framesOut++;\n          } finally {\n            clearTimeout(st.stallTimer);\n            st.stallTimer = 0;\n            out.close();\n          }\n        }\n      } catch (e) {\n        if (!st.closed) { st.errors++; self._fail(String(e && e.message || e)); }\n      }\n    }\n    pump();\n    pipelines.push(st);\n    log(\"tone-map active\", p.canvas.width + \"x\" + p.canvas.height, JSON.stringify(settings));\n    themePanel.show(st);\n    return Promise.resolve();\n  };\n\n  ToneMapProcessor.prototype._finish = function () {\n    var st = this._st;\n    if (!st || st.closed) return;\n    st.closed = true;\n    try { st.raw.removeEventListener(\"ended\", st.onEnd); } catch (e) {}\n    try { st.p.canvas.removeEventListener(\"webglcontextlost\", st.onLost); } catch (e) {}\n    if (st.stallTimer) { clearTimeout(st.stallTimer); st.stallTimer = 0; }\n    try {\n      var wc = st.writer && st.writer.abort();\n      if (wc && typeof wc.catch === \"function\") wc.catch(function () {});\n    } catch (e) {}\n    try {\n      var rc = st.reader && st.reader.cancel();\n      if (rc && typeof rc.catch === \"function\") rc.catch(function () {});\n    } catch (e) {}\n    releasePipeline(st.p.gl, st.p.outTrack);\n    dropPipeline(st);\n  };\n\n  ToneMapProcessor.prototype._fail = async function (reason) {\n    var st = this._st;\n    if (!st || st.closed || st.failing) return;\n    st.failing = true;\n    st.lastError = reason;\n    warn(\"falling back to raw capture:\", reason);\n    try {\n      // The pinned SDK's second argument means KEEP the processor element.\n      // Match by identity: a late failure must not detach a newer processor.\n      await st.localTrack.stopProcessorIfCurrent(this, false);\n    } catch (e) { warn(\"raw restore failed:\", e && e.message || e); }\n    finally { if (this._st === st) this._finish(); }\n  };\n\n  ToneMapProcessor.prototype.restart = function (ctx) {\n    this._finish();\n    this.processedTrack = undefined;\n    return this.init(ctx);\n  };\n\n  ToneMapProcessor.prototype.destroy = function () {\n    this._destroyed = true;\n    this._finish();\n    this.processedTrack = undefined;\n    try { themePanel.hideSt(this); } catch (e) {}\n    return Promise.resolve();\n  };\n\n  function dropPipeline(st) {\n    var i = pipelines.indexOf(st);\n    if (i >= 0) pipelines.splice(i, 1);\n    try { themePanel.hideSt(st); } catch (e) {}\n  }\n\n  /* ---------- floating trim panel (shadow DOM, app-window only) ---------- */\n  var PANEL_CSS = [\n    \":host{all:initial}\",\n    \".card{position:fixed;right:16px;bottom:88px;width:264px;padding:10px 12px 9px;border-radius:10px;\",\n    \"background:rgba(16,17,22,.94);color:#e9eaf0;font:12px/1.4 system-ui,'Segoe UI',sans-serif;\",\n    \"box-shadow:0 8px 28px rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.10);user-select:none;pointer-events:auto}\",\n    \".hd{display:flex;align-items:center;gap:6px;margin-bottom:6px;cursor:move}\",\n    \".dot{width:7px;height:7px;border-radius:50%;background:#3ddc84;box-shadow:0 0 6px #3ddc84;flex:none}\",\n    \".ttl{font-weight:600;font-size:12px;flex:1}\",\n    \"button{all:unset;cursor:pointer;color:#aeb3c2;font-size:14px;line-height:1;padding:2px 4px;border-radius:4px}\",\n    \"button:hover{background:rgba(255,255,255,.1);color:#fff}\",\n    \".row{display:grid;grid-template-columns:74px 1fr 38px;align-items:center;gap:6px;margin:5px 0}\",\n    \".lbl{color:#aeb3c2;font-size:11px}\",\n    \".val{text-align:right;font-variant-numeric:tabular-nums;color:#dfe2ea;font-size:11px}\",\n    \"input[type=range]{all:unset;width:100%;height:14px;position:relative;cursor:pointer}\",\n    \"input[type=range]::-webkit-slider-runnable-track{height:3px;background:#3a3f4d;border-radius:2px}\",\n    \"input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4.5px;border-radius:50%;background:#7c9cff}\",\n    \".ft{display:flex;justify-content:space-between;align-items:center;margin-top:6px;color:#868c9e;font-size:10.5px}\",\n    \".chip{position:fixed;right:16px;bottom:88px;padding:5px 9px;border-radius:14px;background:rgba(16,17,22,.92);\",\n    \"color:#e9eaf0;font:11px system-ui,'Segoe UI',sans-serif;border:1px solid rgba(255,255,255,.12);cursor:pointer;\",\n    \"display:flex;align-items:center;gap:5px;pointer-events:auto}\",\n    \".off{color:#ffb4a8}\"\n  ].join(\"\");\n\n  var themePanel = (function () {\n    var host = null, root = null, card = null, chip = null, els = null, stat = null, tick = 0;\n    var bound = \"\";\n\n    function mk(tag, cls, text) {\n      var e = W.document.createElement(tag);\n      if (cls) e.className = cls;\n      if (text != null) e.textContent = text;\n      return e;\n    }\n    function fmt(k, v) {\n      if (k === \"exposure\") return (v > 0 ? \"+\" : \"\") + v.toFixed(2) + \" EV\";\n      return v.toFixed(2);\n    }\n    function slider(key, label) {\n      var row = mk(\"div\", \"row\");\n      row.appendChild(mk(\"span\", \"lbl\", label));\n      var inp = W.document.createElement(\"input\");\n      inp.type = \"range\"; inp.min = RANGE[key][0]; inp.max = RANGE[key][1]; inp.step = key === \"exposure\" ? 0.05 : 0.01;\n      inp.value = settings[key];\n      row.appendChild(inp);\n      var val = mk(\"span\", \"val\", fmt(key, settings[key]));\n      row.appendChild(val);\n      inp.addEventListener(\"input\", function () {\n        settings[key] = +inp.value;\n        sanitize(settings);\n        val.textContent = fmt(key, settings[key]);\n        for (var i = 0; i < pipelines.length; i++) { try { applyUniforms(pipelines[i].p, settings); } catch (e) {} }\n        saveSettings();\n      });\n      els[key] = { inp: inp, val: val };\n      return row;\n    }\n\n    function build() {\n      if (host) return;\n      if (!W.document || !W.document.documentElement) return;\n      host = W.document.createElement(\"div\");\n      host.setAttribute(\"data-fluxer-hdr-tm\", \"\");\n      host.style.cssText = \"position:fixed;inset:0;pointer-events:none;z-index:2147483000;\";\n      root = host.attachShadow ? host.attachShadow({ mode: \"open\" }) : host;\n      var style = W.document.createElement(\"style\");\n      style.textContent = PANEL_CSS;\n      root.appendChild(style);\n\n      card = mk(\"div\", \"card\");\n      var hd = mk(\"div\", \"hd\");\n      hd.appendChild(mk(\"span\", \"dot\"));\n      hd.appendChild(mk(\"span\", \"ttl\", \"HDR → SDR tone map\"));\n      var close = mk(\"button\", \"\", \"×\"); close.title = \"Collapse\";\n      hd.appendChild(close);\n      card.appendChild(hd);\n\n      els = {};\n      card.appendChild(slider(\"exposure\", \"Exposure\"));\n      card.appendChild(slider(\"gamma\", \"Gamma\"));\n      card.appendChild(slider(\"knee\", \"Highlight knee\"));\n\n      var ft = mk(\"div\", \"ft\");\n      stat = mk(\"span\", \"\", \"starting…\");\n      ft.appendChild(stat);\n      var raw = mk(\"button\", \"\", \"Use raw\"); raw.title = \"Stop the tone map for this share\";\n      raw.addEventListener(\"click\", function () {\n        for (var i = pipelines.length - 1; i >= 0; i--) { try { pipelines[i].proc._fail(\"disabled by user\"); } catch (e) {} }\n      });\n      ft.appendChild(raw);\n      card.appendChild(ft);\n\n      chip = mk(\"div\", \"chip\");\n      chip.appendChild(mk(\"span\", \"dot\"));\n      chip.appendChild(mk(\"span\", \"\", \"HDR→SDR\"));\n      chip.style.display = \"none\";\n      chip.addEventListener(\"click\", function () { collapsed(false); });\n\n      close.addEventListener(\"click\", function () { collapsed(true); });\n      hd.addEventListener(\"pointerdown\", function (ev) {\n        if (ev.target === close) return;\n        try { hd.setPointerCapture(ev.pointerId); } catch (e) {}\n        var r = card.getBoundingClientRect(), ox = ev.clientX - r.left, oy = ev.clientY - r.top;\n        var mv = function (e2) {\n          card.style.left = clamp(e2.clientX - ox, 0, (W.innerWidth || 1280) - 40) + \"px\";\n          card.style.top = clamp(e2.clientY - oy, 0, (W.innerHeight || 800) - 30) + \"px\";\n          card.style.right = \"auto\"; card.style.bottom = \"auto\";\n        };\n        var up = function () { try { hd.removeEventListener(\"pointermove\", mv); } catch (e) {} try { hd.removeEventListener(\"pointerup\", up); } catch (e) {} };\n        hd.addEventListener(\"pointermove\", mv);\n        hd.addEventListener(\"pointerup\", up);\n      });\n      root.appendChild(card);\n      root.appendChild(chip);\n      W.document.documentElement.appendChild(host);\n\n\n    }\n\n    function collapsed(on) {\n      if (!card) return;\n      card.style.display = on ? \"none\" : \"block\";\n      chip.style.display = on ? \"flex\" : \"none\";\n    }\n    function refresh() {\n      if (!stat) return;\n      var st = pipelines[pipelines.length - 1];\n      if (!st) { stat.textContent = \"track released\"; return; }\n      var now = Date.now();\n      if (now - st.lastFpsAt >= 1000) {\n        var d = st.framesOut - st.lastFpsCount;\n        if (st.lastFpsAt) st.fps = Math.round(d * 1000 / (now - st.lastFpsAt));\n        st.lastFpsAt = now; st.lastFpsCount = st.framesOut;\n      }\n      stat.textContent = (st.p.width || 0) + \"×\" + (st.p.height || 0) + \" · \" + (st.fps || 0) + \" fps · \" + st.framesOut + \" frames\" + (st.errors ? \" · err \" + st.errors : \"\");\n    }\n    return {\n      show: function (st) {\n        try {\n          build();\n          if (card && !tick) tick = setInterval(refresh, 500);\n          var sig = JSON.stringify(settings);\n          if (els && sig !== bound) {\n            bound = sig;\n            for (var k in els) { try { els[k].inp.value = settings[k]; els[k].val.textContent = fmt(k, settings[k]); } catch (e) {} }\n          }\n          if (card) { card.style.display = \"block\"; chip.style.display = \"none\"; }\n        } catch (e) {}\n      },\n      hideSt: function (st) {\n        try { if (!pipelines.length) { if (tick) { clearInterval(tick); tick = 0; } if (card) { card.style.display = \"none\"; chip.style.display = \"none\"; } } } catch (e) {}\n      },\n      destroy: function () {\n        try { if (tick) clearInterval(tick); tick = 0; if (host && host.remove) host.remove(); } catch (e) {}\n        host = null; root = null; card = null; chip = null; els = null; stat = null;\n      }\n    };\n  })();\n\n  /* ---------- hook entry point ---------- */\n  function attach(localTrack, rawTrack) {\n    try {\n      var gate = W.electron?.hdrStreamFix;\n      if (!gate || gate.enabled !== true) return false;\n      if (!localTrack || typeof localTrack.setProcessor !== \"function\") return false;\n      if (typeof localTrack.stopProcessorIfCurrent !== \"function\" || localTrack.getProcessor?.()) return false;\n      if (!rawTrack) rawTrack = localTrack.rawTrack;\n      if (!rawTrack || rawTrack.kind === \"audio\" || rawTrack.readyState === \"ended\") return false;\n      var proc = new ToneMapProcessor(rawTrack);\n      return (async function () {\n        try {\n          await localTrack.setProcessor(proc);\n          return true;\n        } catch (e) {\n          // replaceTrack can reject AFTER the SDK assigned the processor.\n          warn(\"processor rejected, restoring raw capture:\", e && e.message || e);\n          try { await localTrack.stopProcessorIfCurrent(proc, false); } catch (err) { warn(\"raw restore failed:\", err); }\n          await proc.destroy();\n          return false;\n        }\n      })();\n    } catch (e) {\n      warn(\"attach failed:\", e && e.message || e);\n      return false;\n    }\n  }\n\n  function info() {\n    var gate = W.electron?.hdrStreamFix || null;\n    var hdr = null;\n    try { hdr = !!(W.matchMedia && W.matchMedia(\"(dynamic-range: high)\").matches); } catch (e) {}\n    return {\n      version: VERSION,\n      gate: gate,\n      hdrDisplay: hdr,\n      supported: !!(W.MediaStreamTrackProcessor && (W.MediaStreamTrackGenerator || W.VideoTrackGenerator) && typeof W.OffscreenCanvas === \"function\"),\n      settings: sanitize(settings),\n      active: pipelines.map(function (st) {\n        return {\n          width: st.p.width, height: st.p.height, fps: st.fps, framesIn: st.framesIn, framesOut: st.framesOut,\n          errors: st.errors, lastError: st.lastError, label: st.raw.label || \"\", startedAt: st.startedAt\n        };\n      }),\n      ua: (W.navigator && W.navigator.userAgent) || \"\"\n    };\n  }\n\n  function configure(patch) {\n    settings = sanitize(Object.assign({}, settings, patch || {}));\n    saveSettings();\n    try { if (pipelines.length) themePanel.show(); } catch (e) {}\n    for (var i = 0; i < pipelines.length; i++) { try { applyUniforms(pipelines[i].p, settings); } catch (e) {} }\n    return sanitize(settings);\n  }\n\n  W.__fluxerHdrTm = {\n    version: VERSION,\n    attach: attach,\n    info: info,\n    configure: configure,\n    toneMapRGB: toneMapRGB,\n    sanitize: sanitize,\n    get settings() { return sanitize(settings); },\n    get pipelines() { return pipelines; }\n  };\n  if (W.electron?.hdrStreamFix && W.electron?.hdrStreamFix.enabled === true) log(\"module ready (gate on)\", \"supported=\" + info().supported);\n})();if(void 0===navigator.mediaDevices.getDisplayMedia)",
+          "old_count": 1
+        },
+        {
+          "old": "(0,a.bH)({...t}).then(e=>this.publishAll(e,n,i))",
+          "new": "(0,a.bH)({...t}).then(e=>this.publishAll(e,n,i).then(pub=>{try{window.__fluxerHdrTm?.attach(e[0],e[0].rawTrack)}catch(err){}return pub}))",
+          "old_count": 1
+        }
+      ],
+      "sha256": "cbd13194f6e09cc184bc3cb1b89b2d5440f92c9059bcf5d3bbec90754535f5f1",
+      "post_sha256": "68908db79bae75daf9f658b1fbd30a46a5566f954d23cf2512202d06f5a13a19",
+      "sha256_alt": [],
+      "post_sha256_alt": [],
+      "compatible": {
+        "min": "2026.1213.22759",
+        "max": "2026.1231.0"
+      },
+      "signature": "let l=y(o,void 0,!1);l.source=r.CC.Source.ScreenShare"
     },
     {
       "id": "rx-microphone-owner",
@@ -1914,7 +1965,9 @@
         "32740f5771e78ae19c5bc4e18989992c557bc998e4ec7500405d0d850518b136",
         "ef3e962d15950f89681e6c2d60562bfc29c1774c68640396dd428f6bbc42b388",
         "885a768bcede10b2245073feb409a4a1fdee825b9420b83bbcba1bb32471c2e5",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ]
     },
     {
@@ -1947,7 +2000,9 @@
       "post_sha256_alt": [
         "aedc88bdfb686cba80b2c6c6d2e8108f19422dde40f52b22c52d22f4868e32c1",
         "885a768bcede10b2245073feb409a4a1fdee825b9420b83bbcba1bb32471c2e5",
-        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93"
+        "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+        "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
       ]
     },
     {
@@ -2475,7 +2530,59 @@
         "min": "2026.1213.22759",
         "max": "2026.1231.0"
       }
+    },
+    {
+      "id": "main-hdr-stream-fix-ipc",
+      "source": "fluxer-adapter",
+      "description": "Read the optional HDR marker independently of Fluxer-Startup.json and answer the preload gate. Applies after the 0.5.37 ASAR chain.",
+      "enabled": true,
+      "kind": "asar-replace",
+      "target": "resources/app.asar",
+      "inner": "dist/main/Bootstrap.js",
+      "replacements": [
+        {
+          "old": ";(()=>{try{\nconst fs=require('node:fs'),path=require('node:path'),line=we.commandLine;\nconst flags=JSON.parse(fs.readFileSync(path.join(path.dirname(process.execPath),'Fluxer-Startup.json'),'utf8'));\nif(!Array.isArray(flags))return;\nfor(const flag of flags){\n if(![\"--disable-http-cache\", \"--disk-cache-size=1\", \"--media-cache-size=1\", \"--renderer-process-limit=2\", \"--disable-gpu-shader-disk-cache\", \"--gpu-program-cache-size-kb=1024\", \"--enable-low-end-device-mode\", \"--disable-back-forward-cache\", \"--force_high_performance_gpu\", \"--force_low_power_gpu\", \"--enable-features=AcceleratedVideoEncoder\", \"--enable-accelerated-video-decode\"].includes(flag))continue;\n let [name,value]=flag.slice(2).split('=');\n if(name==='enable-features'&&line.hasSwitch(name))value=line.getSwitchValue(name)+','+value;\n else if(line.hasSwitch(name))continue;\n if(value===undefined)line.appendSwitch(name);else line.appendSwitch(name,value);\n}\ntry{if(fs.existsSync(path.join(path.dirname(process.execPath),'hdr-stream-fix.enabled'))){line.appendSwitch('force-color-profile','srgb');console.log('[FluxerStartup] hdr-stream-fix enabled: force-color-profile=srgb')}}catch(e){}\nprocess.env.FLUXER_STREAMING_GPU_SCHEDULING_PRIORITY='off';\nif(process.platform==='win32'){const os=require('node:os');os.setPriority(0,os.constants.priority.PRIORITY_BELOW_NORMAL)}\n}catch(e){console.warn('[FluxerStartup]',e.message)}})();",
+          "new": ";(()=>{\nlet enabled=false;\ntry{\n const path=require('node:path');\n enabled=require('node:fs').existsSync(path.join(path.dirname(process.execPath),'hdr-stream-fix.enabled'))===true;\n}catch(e){}\ntry{\n const hdrIpc=require('electron').ipcMain;\n hdrIpc.on('fluxer-hdr-stream-fix:get',event=>{event.returnValue={enabled,electron:process.versions.electron||'',chromium:process.versions.chrome||''}});\n}catch(e){console.warn('[FluxerStartup] HDR bridge unavailable',e.message);return}\nif(!enabled)return;\ntry{\n const line=we.commandLine;\n line.appendSwitch('force-color-profile','srgb');\n line.appendSwitch('disable-direct-composition-video-overlays');\n console.log('[FluxerStartup] hdr-stream-fix enabled: force-color-profile=srgb, renderer tone-map');\n}catch(e){console.warn('[FluxerStartup] HDR switches unavailable',e.message)}\n})();;(()=>{try{\nconst fs=require('node:fs'),path=require('node:path'),line=we.commandLine;\nconst flags=JSON.parse(fs.readFileSync(path.join(path.dirname(process.execPath),'Fluxer-Startup.json'),'utf8'));\nif(!Array.isArray(flags))return;\nfor(const flag of flags){\n if(![\"--disable-http-cache\", \"--disk-cache-size=1\", \"--media-cache-size=1\", \"--renderer-process-limit=2\", \"--disable-gpu-shader-disk-cache\", \"--gpu-program-cache-size-kb=1024\", \"--enable-low-end-device-mode\", \"--disable-back-forward-cache\", \"--force_high_performance_gpu\", \"--force_low_power_gpu\", \"--enable-features=AcceleratedVideoEncoder\", \"--enable-accelerated-video-decode\"].includes(flag))continue;\n let [name,value]=flag.slice(2).split('=');\n if(name==='enable-features'&&line.hasSwitch(name))value=line.getSwitchValue(name)+','+value;\n else if(line.hasSwitch(name))continue;\n if(value===undefined)line.appendSwitch(name);else line.appendSwitch(name,value);\n}\nprocess.env.FLUXER_STREAMING_GPU_SCHEDULING_PRIORITY='off';\nif(process.platform==='win32'){const os=require('node:os');os.setPriority(0,os.constants.priority.PRIORITY_BELOW_NORMAL)}\n}catch(e){console.warn('[FluxerStartup]',e.message)}})();",
+          "old_count": 1
+        }
+      ],
+      "sha256": "9aaddd722a8e2f75e3a75e1b96daf3d72b3793c6d6f536937772b797167b0c93",
+      "post_sha256": "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+      "sha256_alt": [],
+      "post_sha256_alt": [
+        "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e"
+      ],
+      "compatible": {
+        "min": "2026.1213.22759",
+        "max": "2026.1231.0"
+      },
+      "signature": "Fluxer-Startup.json"
+    },
+    {
+      "id": "preload-hdr-stream-fix-bridge",
+      "source": "fluxer-adapter",
+      "description": "Expose the read-only opt-in result and Electron/Chromium versions at window.electron.hdrStreamFix.",
+      "enabled": true,
+      "kind": "asar-replace",
+      "target": "resources/app.asar",
+      "inner": "dist/preload/index.cjs",
+      "replacements": [
+        {
+          "old": "r.contextBridge.exposeInMainWorld(\"electron\",Zr);",
+          "new": "try{var hfi=r.ipcRenderer.sendSync(\"fluxer-hdr-stream-fix:get\");Zr.hdrStreamFix=hfi&&\"object\"==typeof hfi?{enabled:hfi.enabled===!0,electron:hfi.electron||\"\",chromium:hfi.chromium||\"\"}:{enabled:!1,electron:\"\",chromium:\"\"}}catch(e){Zr.hdrStreamFix={enabled:!1,electron:\"\",chromium:\"\"}}r.contextBridge.exposeInMainWorld(\"electron\",Zr);",
+          "old_count": 1
+        }
+      ],
+      "sha256": "1af552c199329f76f2659a64dc58827b87190bd47c63021999bedaa85a611c23",
+      "post_sha256": "649c90149deb310323ff712f90c7dd6db0d5e4ea3c550a69eefbf1c4e076258e",
+      "sha256_alt": [],
+      "post_sha256_alt": [],
+      "compatible": {
+        "min": "2026.1213.22759",
+        "max": "2026.1231.0"
+      },
+      "signature": "exposeInMainWorld(\"electron\",Zr)"
     }
   ],
-  "patch_count": 62
+  "patch_count": 65
 }

@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.37"
+set "VERSION=0.5.38"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -187,6 +187,8 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
+echo 0.5.38 - Optional screen-share tone mapping. Quit Fluxer, apply with 3, not slim ASAR 6.
+echo Create hdr-stream-fix.enabled beside Fluxer.exe and restart. Remove it and restart to disable.
 echo 0.5.37 - Developer tooling: dev CLI (inspect/anchors/repin/test/build/verify-zip/roundtrip), AGENTS.md + docs. Patches unchanged.
 echo 0.5.36 - Neural voice chain fix: re-apply brings back the .onnx/.wasm files the rx worker fetches.
 echo 0.5.35 - Fluxer 2026.1230 support; opt-in HDR screen-share fix: create hdr-stream-fix.enabled next to Fluxer.exe.

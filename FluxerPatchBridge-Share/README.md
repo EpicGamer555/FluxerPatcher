@@ -24,6 +24,14 @@ See [START-HERE.txt](START-HERE.txt) for plain-text instructions.
 
 A full clickable tutorial is included: [README.bat](README.bat) — it walks through every menu, the safe order (check → dry run → apply), how check/apply validate patches against your build's content, slim build options (menus 5-7), backup cleanup (menu 8), the GPU/iGPU toggle (menu 9), and developer flags.
 
+### Screen share looks too bright? (0.5.38, optional)
+
+1. Fully quit Fluxer, including the tray icon. Run `Run-Fluxer-Bridge.bat`, check with **1**, then apply with **3** if the check passes. Do not install the slim ASAR (option 6) for this fix.
+2. Create an empty file named `hdr-stream-fix.enabled` beside `Fluxer.exe` (no `.txt` extension). An existing marker from 0.5.35 also enables the new controls. Start Fluxer again.
+3. Start sharing. In **HDR → SDR tone map**, lower **Exposure** if the viewer still sees a washed-out picture. **Gamma** adjusts midtones; **Highlight knee** controls when bright areas start to compress.
+
+This processes video, not the share audio. It adds GPU work and cannot recover detail already clipped by capture. It does not change Windows HDR or monitor settings. Delete the marker and fully restart Fluxer to disable it.
+
 ### GPU selection and developer flags
 
 Menu option `9` toggles between **Hardware GPU (discrete)** and **iGPU
@@ -139,6 +147,7 @@ models that process every stream in sequence:
 
 ### Busy calls and 30-player rooms (0.5.27)
 
+- 0.5.38 adds adjustable tone mapping for outgoing screen shares. It uses the existing `hdr-stream-fix.enabled` opt-in.
 - 0.5.37 developer tooling: `python -m fluxer_patch_bridge.dev` (inspect / anchors / repin / test / build / verify-zip / roundtrip), AGENTS.md + docs/ENGINE.md + docs/PATCHES.md, pyproject version synced with README.bat, stale node harnesses fixed. No manifest or runtime engine change.
 - 0.5.36 fixes the neural voice chain ("chain unavailable" -> RNNoise fallback) on Fluxer 2026.1230.214704: when Fluxer serves the bundled renderer the engine skipped the plain `.onnx`/`.wasm` files the worker fetches after stripping `.z` (so `/assets/rx-ort-wasm.wasm` 404'd); apply now writes them, repairs an already-patched 0.5.35 install (6 files) and check names a missing companion.
 - 0.5.35 compatibility for Fluxer build 2026.1230.214704: re-pins all 62 patches (bundled renderer + main app.asar chain, now on chunk-CUWPZS3Y.js), adds the HDR screen-share colour fix as an opt-in switch (create `hdr-stream-fix.enabled` next to Fluxer.exe to start Fluxer with its own `--force-color-profile=srgb`; nothing changes by default, delete the file to turn it off), and lets the manifest validator accept regex replacements.
