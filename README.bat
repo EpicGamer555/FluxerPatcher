@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.34"
+set "VERSION=0.5.35"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls

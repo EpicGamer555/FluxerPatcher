@@ -204,9 +204,16 @@ def _structure_problem(patch) -> str | None:
         if not patch.replacements:
             return f"{patch.kind} patches require at least one replacement"
         for change in patch.replacements:
-            old = change.get("old")
             new = change.get("new")
-            if not isinstance(old, str) or not old or not isinstance(new, str):
+            if not isinstance(new, str):
+                return "replacement entries require old text and a new string"
+            if change.get("old_regex") is not None:
+                regex = change.get("old_regex")
+                if not isinstance(regex, str) or not regex:
+                    return "replacement entries require a non-empty old_regex"
+                continue
+            old = change.get("old")
+            if not isinstance(old, str) or not old:
                 return "replacement entries require non-empty old and new text"
         if patch.kind == "asar-replace" and not patch.inner:
             return "asar-replace patches require an inner archive path"
@@ -1154,13 +1161,13 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
             else:
                 # --no-index also supports patching an unpacked Fluxer release.
                 result = subprocess.run(
-                    ["git", "apply", "--no-index", "--check", "--whitespace=nowarn", str(patch.diff)],
+                    ["git", "-c", "core.autocrlf=false", "apply", "--no-index", "--check", "--whitespace=nowarn", str(patch.diff)],
                     cwd=root, capture_output=True, text=True,
                 )
                 if result.returncode:
                     raise RuntimeError(f"patch {patch.id} rejected: {result.stderr.strip()}")
                 result = subprocess.run(
-                    ["git", "apply", "--no-index", "--whitespace=nowarn", str(patch.diff)],
+                    ["git", "-c", "core.autocrlf=false", "apply", "--no-index", "--whitespace=nowarn", str(patch.diff)],
                     cwd=root, capture_output=True, text=True,
                 )
                 if result.returncode:
