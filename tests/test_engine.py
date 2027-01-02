@@ -1028,6 +1028,148 @@ class MirrorTests(unittest.TestCase):
             self.assertEqual(txn, {}, "non-renderer module recorded a mirror")
             self.assertFalse((unpacked / "some-font.ttf.z").exists(), "non-renderer asset mirrored")
 
+    def _bundled_asset_patch(self, tmp: Path, patch_id="rx-test", name="rx-test.wasm.z",
+                             data=b"\x78\x9c bundled-renderer-wasm") -> Path:
+        payload = tmp / "rx" / f"{patch_id}.bin"
+        payload.parent.mkdir(parents=True, exist_ok=True)
+        payload.write_bytes(data)
+        manifest = tmp / "m.json"
+        manifest.write_text(json.dumps({
+            "schema": 1, "target": {"name": "fluxer"},
+            "patches": [{
+                "id": patch_id, "source": "test", "kind": "asset",
+                "description": "bundled asset " + patch_id,
+                "target": "@module:fluxer_renderer/assets/" + name,
+                "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data),
+                "file": f"rx/{patch_id}.bin", "upsert": True,
+            }],
+        }), encoding="utf-8")
+        return manifest
+
+    def test_bundled_renderer_asset_creates_companion_without_module_store(self):
+        # module is None: Fluxer serves the bundled tree, so the source already
+        # lives inside _unpacked_renderer_root(root) and no module store exists.
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = unpacked / "assets" / "rx-ort-wasm.wasm.z"
+            src.parent.mkdir(parents=True)
+            payload = b"\x78\x9c fake-deflate-payload"
+            src.write_bytes(payload)
+            exp = sha256(src)
+            txn = {}
+            created = _mirror_renderer_asset(root, None, src, exp, txn)
+            plain = unpacked / "assets" / "rx-ort-wasm.wasm"
+            self.assertTrue(plain.is_file(), "bundled-renderer companion missing")
+            self.assertEqual(plain.read_bytes(), payload, "companion bytes differ")
+            self.assertEqual(src.read_bytes(), payload, ".z source was rewritten/copied onto itself")
+            self.assertEqual(txn.get("mirrors"), ["assets/rx-ort-wasm.wasm"])
+            self.assertEqual(created, ["assets/rx-ort-wasm.wasm"])
+
+    def test_bundled_renderer_companion_mirror_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = unpacked / "assets" / "rx-ort-wasm.wasm.z"
+            src.parent.mkdir(parents=True)
+            src.write_bytes(b"payload")
+            exp = sha256(src)
+            plain = unpacked / "assets" / "rx-ort-wasm.wasm"
+            plain.write_bytes(b"stale-companion")
+            txn = {}
+            created = _mirror_renderer_asset(root, None, src, exp, txn)
+            self.assertEqual(plain.read_bytes(), b"payload", "stale companion not refreshed")
+            self.assertEqual(created, ["assets/rx-ort-wasm.wasm"])
+            self.assertEqual(txn.get("mirrors"), ["assets/rx-ort-wasm.wasm"])
+            again_txn = {}
+            again = _mirror_renderer_asset(root, None, src, exp, again_txn)
+            self.assertEqual(again, [], "second mirror call reported creations")
+            self.assertEqual(again_txn, {}, "idempotent mirror call recorded a transaction")
+
+    def test_mirrors_only_transaction_rolls_back_companion(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            src = unpacked / "assets" / "rx-ort-wasm.wasm.z"
+            src.parent.mkdir(parents=True)
+            src.write_bytes(b"payload")
+            exp = sha256(src)
+            txn = {}
+            _mirror_renderer_asset(root, None, src, exp, txn)
+            plain = unpacked / "assets" / "rx-ort-wasm.wasm"
+            self.assertTrue(plain.is_file())
+            # A mirrors-only transaction has no target/backup/module keys at all;
+            # restore must not KeyError/TypeError on it.
+            _restore_transactions(root, [{"id": "rx-ort", "mirrors": ["assets/rx-ort-wasm.wasm"]}])
+            self.assertFalse(plain.exists(), "mirrors-only transaction did not remove the companion")
+            self.assertTrue(src.is_file(), "restore removed the .z source")
+            # The transaction dict returned by the helper itself works too.
+            plain.write_bytes(b"rebuilt")
+            _restore_transactions(root, [txn])
+            self.assertFalse(plain.exists())
+            self.assertTrue(src.is_file())
+
+    def test_bundled_renderer_asset_patch_applies_checks_noops_and_rolls_back(self):
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            data = b"\x78\x9c bundled-renderer-wasm"
+            manifest = self._bundled_asset_patch(Path(tmp), data=data)
+            missing_modules = Path(tmp) / "modules-absent"
+            with mock.patch.object(engine, "_modules_root", lambda: missing_modules):
+                msgs = check(root, manifest)
+                self.assertEqual(len(msgs), 1, msgs)
+                self.assertTrue(msgs[0].startswith("OK   rx-test:"), msgs)
+                out = apply(root, manifest)
+                self.assertIn("APPLIED 1 patch(es)", out[-1], out)
+                z = unpacked / "assets" / "rx-test.wasm.z"
+                plain = unpacked / "assets" / "rx-test.wasm"
+                self.assertEqual(z.read_bytes(), data)
+                self.assertTrue(plain.is_file(), "companion not mirrored for bundled renderer")
+                self.assertEqual(plain.read_bytes(), data)
+                state = json.loads((root / ".fluxer-patch-bridge" / "state.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(state["transactions"]), 1)
+                self.assertEqual(state["transactions"][0].get("mirrors"), ["assets/rx-test.wasm"])
+                msgs = check(root, manifest)
+                self.assertTrue(msgs[0].startswith("OK   rx-test:"), msgs)
+                self.assertFalse(any(line.startswith("FAIL") for line in msgs), msgs)
+                self.assertIn("already applied", msgs[0])
+                again = apply(root, manifest)
+                self.assertIn("APPLIED 0 patch(es)", again[-1], again)
+                result = rollback(root)
+                self.assertIn("ROLLED BACK 1 patch(es)", result)
+                self.assertFalse(z.exists(), ".z not removed by rollback")
+                self.assertFalse(plain.exists(), "companion not removed by rollback")
+
+    def test_bundled_renderer_already_applied_asset_repairs_missing_companion(self):
+        from fluxer_patch_bridge import engine
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root, unpacked = self._make_root(tmp)
+            data = b"\x78\x9c bundled-renderer-wasm"
+            manifest = self._bundled_asset_patch(Path(tmp), data=data)
+            with mock.patch.object(engine, "_modules_root", lambda: Path(tmp) / "modules-absent"):
+                apply(root, manifest)
+                z = unpacked / "assets" / "rx-test.wasm.z"
+                plain = unpacked / "assets" / "rx-test.wasm"
+                plain.unlink()  # state written before the companion fix
+                msgs = check(root, manifest)
+                self.assertTrue(msgs[0].startswith("OK   rx-test:"), msgs)
+                self.assertIn("companion", msgs[0].lower(), msgs)
+                self.assertFalse(any(line.startswith("FAIL") for line in msgs), msgs)
+                out = apply(root, manifest)
+                self.assertIn("APPLIED 1 patch(es)", out[-1], out)
+                self.assertTrue(plain.is_file(), "missing companion was not repaired")
+                self.assertEqual(plain.read_bytes(), data)
+                self.assertEqual(z.read_bytes(), data)
+                state = json.loads((root / ".fluxer-patch-bridge" / "state.json").read_text(encoding="utf-8"))
+                self.assertEqual(len(state["transactions"]), 1)
+                txn = state["transactions"][0]
+                self.assertEqual(txn.get("mirrors"), ["assets/rx-test.wasm"])
+                self.assertFalse(txn.get("created"), "repair transaction must be mirrors-only")
+                self.assertNotIn("target", txn)
+                rollback(root)
+                self.assertFalse(plain.exists(), "rollback did not remove the repaired companion")
+                self.assertTrue(z.is_file(), "mirrors-only rollback removed the .z file")
+
     def test_shipped_rx_assets_serve_gate_allowlisted_extensions(self):
         repo = Path(__file__).resolve().parents[1]
         manifest = json.loads((repo / "patches" / "manifest.json").read_text(encoding="utf-8"))

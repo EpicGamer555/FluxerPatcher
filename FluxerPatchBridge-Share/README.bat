@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
-set "VERSION=0.5.35"
+set "VERSION=0.5.36"
 title Fluxer Patch Bridge - Tutorial v%VERSION%
 color 0F
 cls
@@ -187,6 +187,7 @@ echo Apply writes a timestamped backup per patch and records the
 echo transaction in .fluxer-patch-bridge\state.json inside your
 echo Fluxer folder. Then fully close and restart Fluxer.
 echo.
+echo 0.5.36 - Neural voice chain fix: re-apply brings back the .onnx/.wasm files the rx worker fetches.
 echo 0.5.35 - Fluxer 2026.1230 support; opt-in HDR screen-share fix: create hdr-stream-fix.enabled next to Fluxer.exe.
 echo 0.5.32 - Filter error and RAM fix; Apply with [3], then launch from your normal shortcut.
 echo Noise cancel gear: People in call - Default, RNNoise or Off.

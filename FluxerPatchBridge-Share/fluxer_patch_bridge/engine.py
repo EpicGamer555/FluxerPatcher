@@ -496,21 +496,54 @@ def _unpacked_renderer_root(root: Path) -> Path | None:
     return candidate if candidate.is_dir() else None
 
 
+def _unpacked_renderer_rel(root: Path, source: Path) -> str | None:
+    """POSIX path of ``source`` inside the unpacked renderer tree, else None."""
+    mirror_root = _unpacked_renderer_root(root)
+    if mirror_root is None:
+        return None
+    try:
+        rel = source.resolve().relative_to(mirror_root.resolve())
+    except ValueError:
+        return None
+    return rel.as_posix() or None
+
+
 def _mirror_renderer_asset(root: Path, module: dict[str, Any] | None, source: Path,
-                           expected_sha: str, transaction: dict[str, Any] | None) -> None:
+                           expected_sha: str, transaction: dict[str, Any] | None) -> list[str]:
     """Copy a renderer asset into the unpacked fallback tree (idempotent).
 
-    Only the ``fluxer_renderer`` module maps onto the ``dist/renderer`` fallback;
-    other modules have no unpacked counterpart. When ``transaction`` is given the
-    mirror path is recorded so rollback removes it.
+    Returns the POSIX relative paths created. Only the ``fluxer_renderer``
+    module and the bundled renderer tree map onto the ``dist/renderer``
+    fallback; other modules have no unpacked counterpart. When
+    ``transaction`` is given the mirror paths are recorded so rollback removes
+    them.
     """
-    if module is None or module.get("module") != "fluxer_renderer":
-        return
-    rel = module.get("rel")
     mirror_root = _unpacked_renderer_root(root)
-    if mirror_root is None or not rel:
-        return
-    mirrors: list[str] = []
+    if mirror_root is None:
+        return []
+    if module is None:
+        # Bundled-renderer target: the asset already lives in the unpacked
+        # tree, so only the non-".z" companion may still need publishing.
+        rel = _unpacked_renderer_rel(root, source)
+        if not rel:
+            return []
+        mirrors: list[str] = []
+        if rel.endswith(".z"):
+            plain_rel = rel[:-2]
+            plain_target = mirror_root / plain_rel
+            if not (plain_target.is_file() and sha256(plain_target) == expected_sha):
+                plain_target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, plain_target)
+                mirrors.append(plain_rel)
+        if transaction is not None and mirrors:
+            transaction.setdefault("mirrors", []).extend(mirrors)
+        return mirrors
+    if module.get("module") != "fluxer_renderer":
+        return []
+    rel = module.get("rel")
+    if not rel:
+        return []
+    mirrors = []
     mirror_target = mirror_root / rel
     if not (mirror_target.is_file() and sha256(mirror_target) == expected_sha):
         mirror_target.parent.mkdir(parents=True, exist_ok=True)
@@ -532,6 +565,7 @@ def _mirror_renderer_asset(root: Path, module: dict[str, Any] | None, source: Pa
             mirrors.append(plain_rel)
     if transaction is not None and mirrors:
         transaction.setdefault("mirrors", []).extend(mirrors)
+    return mirrors
 
 
 def _restore_transactions(root: Path, transactions: list[dict[str, Any]]) -> None:
@@ -818,6 +852,21 @@ def _asset_verdict(root: Path, patch) -> str:
         if not target.is_file():
             return f"FAIL {patch.id}: target exists and is not a file ({patch.target})"
         if sha256(target) == patch.sha256:
+            # A bundled-renderer ".z" asset also needs its non-".z" companion
+            # in the unpacked tree; apply repairs it, so say so here.
+            companion_rel = _unpacked_renderer_rel(root, target)
+            if companion_rel and companion_rel.endswith(".z"):
+                companion = target.with_name(target.name[:-2])
+                if not companion.is_file():
+                    return (
+                        f"OK   {patch.id}: already applied "
+                        "(unpacked companion missing; apply will repair)"
+                    )
+                if sha256(companion) != patch.sha256:
+                    return (
+                        f"OK   {patch.id}: already applied "
+                        "(unpacked companion stale; apply will repair)"
+                    )
             return f"OK   {patch.id}: already applied"
         return f"OK   {patch.id}: {patch.description or patch.source} (replaces existing file)"
     if module is not None and not patch.upsert and not _module_declares(Path(module["dir"]), module["rel"]):
@@ -1025,7 +1074,11 @@ def apply(root: Path, manifest: Path, dry_run: bool = False, flags: dict | None 
                 if target.is_file() and sha256(target) == patch.sha256:
                     # Module-store copy is already correct; only make sure the
                     # unpacked fallback mirror exists so fetch() can serve it.
-                    _mirror_renderer_asset(root, module, target, patch.sha256, None)
+                    created = _mirror_renderer_asset(root, module, target, patch.sha256, None)
+                    if created:
+                        # Mirrors-only transaction: counted as an apply and
+                        # rolled back by _restore_transactions (no target/backup).
+                        transactions.append({"id": patch.id, "mirrors": created})
                     continue
                 problem = _asset_payload_problem(patch)
                 if problem:
